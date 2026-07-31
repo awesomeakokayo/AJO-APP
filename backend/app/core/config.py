@@ -1,0 +1,91 @@
+import pathlib
+
+from pydantic import Field
+from pydantic_settings import BaseSettings
+
+
+class Settings(BaseSettings):
+    app_name: str = "Ajo Auth Backend"
+    debug: bool = False
+
+    database_url: str = Field(
+        default="postgresql+asyncpg://postgres:postgres@localhost:5432/ajo_auth"
+    )
+    database_url_sync: str = Field(
+        default="postgresql://postgres:postgres@localhost:5432/ajo_auth"
+    )
+
+    redis_url: str = Field(default="redis://localhost:6379/0")
+
+    jwt_private_key: str = Field(default="")
+    jwt_public_key: str = Field(default="")
+    jwt_algorithm: str = "RS256"
+    access_token_ttl_minutes: int = 30
+    refresh_token_ttl_days: int = 30
+
+    argon2_memory_cost: int = 65536
+    argon2_time_cost: int = 3
+    argon2_parallelism: int = 1
+    argon2_hash_len: int = 32
+    argon2_salt_len: int = 16
+
+    rate_limit_login_per_ip: int = 10
+    rate_limit_login_per_account: int = 5
+    rate_limit_otp_per_ip: int = 5
+    rate_limit_otp_per_account: int = 3
+    rate_limit_window_seconds: int = 300
+
+    account_lockout_threshold: int = 5
+    account_lockout_base_seconds: int = 60
+    account_lockout_max_seconds: int = 3600
+
+    otp_length: int = 6
+    otp_ttl_seconds: int = 300
+
+    cors_origins: list[str] = Field(default=["http://localhost:3000"])
+    cors_allow_credentials: bool = True
+
+    log_level: str = "INFO"
+
+    termii_api_key: str = Field(default="")
+    termii_api_url: str = "https://api.termii.com"
+    termii_sender_id: str = "AjoApp"
+    termii_channel: str = "generic"
+
+    twilio_account_sid: str = Field(default="")
+    twilio_auth_token: str = Field(default="")
+    twilio_verify_service_sid: str = Field(default="")
+
+    dojah_app_id: str = Field(default="")
+    dojah_authorization: str = Field(default="")
+    dojah_api_url: str = "https://api.dojah.io/api/v1"
+
+    sentry_dsn: str = Field(default="")
+    sentry_environment: str = "development"
+
+    celery_broker_url: str = Field(default="redis://localhost:6379/1")
+    celery_result_backend: str = Field(default="redis://localhost:6379/2")
+
+    storage_provider: str = "s3"
+    storage_bucket: str = "ajo-uploads"
+    storage_region: str = "us-east-1"
+    storage_access_key: str = Field(default="")
+    storage_secret_key: str = Field(default="")
+    storage_endpoint_url: str = Field(default="")
+
+    model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
+
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        base = pathlib.Path(__file__).resolve().parent.parent.parent
+        if not self.jwt_private_key:
+            pem = base / "jwt_private.pem"
+            if pem.exists():
+                self.jwt_private_key = pem.read_text().strip()
+        if not self.jwt_public_key:
+            pem = base / "jwt_public.pem"
+            if pem.exists():
+                self.jwt_public_key = pem.read_text().strip()
+
+
+settings = Settings()
