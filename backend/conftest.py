@@ -37,6 +37,8 @@ async def clean_tables():
             await session.execute(
                 text(
                     "TRUNCATE outbox_events, security_events, trust_events, audit_logs,"
+                    " wallet_audits, settlements, holds, ledger_entries,"
+                    " transactions, ledger_accounts, wallets,"
                     " contribution_schedules, circle_activities, circle_audits,"
                     " circle_settings, circle_rules, circle_invitations,"
                     " circle_join_requests, circle_memberships, circles,"

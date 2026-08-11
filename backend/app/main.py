@@ -9,6 +9,7 @@ from app.admin.router import router as admin_router
 from app.auth.router import router as auth_router
 from app.auth.router_identity import router as identity_router
 from app.circles.router import router as circles_router
+from app.wallet.router import router as wallet_router
 from app.core import health
 from app.core.config import settings
 from app.core.logging_ import CorrelationIdMiddleware, get_logger, setup_logging
@@ -31,10 +32,12 @@ async def lifespan(app: FastAPI):
     # Register trust subscribers; without this no automatic recalc happens.
     from app.trust.subscriber import register_trust_subscribers
     from app.circles.subscriber import register_circle_subscribers
+    from app.wallet.subscriber import register_wallet_subscribers
     from app.shared.events import count_subscribers
 
     register_trust_subscribers()
     register_circle_subscribers()
+    register_wallet_subscribers()
     logger.info(
         "Event bus initialized: %d subscribers registered",
         count_subscribers(),
@@ -86,6 +89,7 @@ def create_app() -> FastAPI:
     app.include_router(identity_router)
     app.include_router(users_router)
     app.include_router(circles_router)
+    app.include_router(wallet_router)
     app.include_router(admin_router)
 
     @app.get("/health/live")
