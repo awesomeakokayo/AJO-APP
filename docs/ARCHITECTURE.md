@@ -15,7 +15,14 @@ infrastructure (`app.shared`, `app.core`) and on `app.auth.public` (never on
 | `app.users` | User model, trust profile, trust events |
 | `app.trust` | Trust scoring engine, outbox, event definitions, subscribers, Celery tasks |
 | `app.admin` | Suspension, reinstatement, trust overrides, bans |
-| `app.circles`, `app.wallet`, `app.notifications` | (not yet implemented in this repo) |
+| `app.circles` | ROSCA circles: membership, contributions, rules, activity feed |
+| `app.wallet` | Double-entry ledger, wallets, holds, settlements, reversals, reconciliation (money never leaves this module) |
+| `app.notifications` | (not yet implemented in this repo) |
+
+See `docs/WALLET_ARCHITECTURE.md`, `docs/LEDGER_DESIGN.md`,
+`docs/ACCOUNTING_MODEL.md`, `docs/HOLD_MODEL.md`,
+`docs/TRANSACTION_LIFECYCLE.md`, `docs/RECONCILIATION.md`,
+`docs/WALLET_SECURITY.md`, `docs/WALLET_API.md`.
 
 ## Core Infrastructure
 
