@@ -78,10 +78,7 @@ class TwilioProvider:
             return {"status": "sent", "provider": "twilio", "reference": body.get("sid")}
 
     async def verify_otp(self, reference: str, code: str) -> bool:
-        url = (
-            f"https://verify.twilio.com/v2/Services/{self.service_sid}"
-            f"/VerificationCheck"
-        )
+        url = f"https://verify.twilio.com/v2/Services/{self.service_sid}" f"/VerificationCheck"
         headers = {
             "Authorization": f"Basic {self.auth_header}",
             "Content-Type": "application/x-www-form-urlencoded",
@@ -109,6 +106,30 @@ def get_otp_provider() -> OTPProvider:
     if settings.twilio_account_sid:
         return TwilioProvider()
     return ConsoleOTPProvider()
+
+
+async def dispatch_otp(recipient: str, otp: str) -> None:
+    """
+    Deliver an OTP asynchronously.
+
+    Tries the Celery background task first; if the broker is unreachable,
+    falls back to a direct in-process attempt via send_otp_with_fallback
+    (Termii -> Twilio -> console echo). Never raises into the request thread.
+    """
+    message = f"Your Ajo verification code is {otp}. It expires in {settings.otp_ttl_seconds // 60} minutes."
+    try:
+        from app.tasks.providers import send_otp_task
+
+        send_otp_task.apply_async(args=[recipient, message], retry=False)
+        logger.info("OTP delivery dispatched to Celery for %s", recipient)
+        return
+    except Exception as exc:
+        logger.warning("Celery dispatch failed for %s (%s); falling back", recipient, exc)
+
+    try:
+        await send_otp_with_fallback(recipient, message)
+    except Exception as exc:
+        logger.error("OTP delivery failed for %s: %s", recipient, exc)
 
 
 async def send_otp_with_fallback(recipient: str, message: str) -> dict:

@@ -55,10 +55,16 @@ class User(Base):
 
     credentials = relationship("Credential", back_populates="user", cascade="all, delete-orphan")
     devices = relationship("Device", back_populates="user", cascade="all, delete-orphan")
-    refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
-    verifications = relationship("Verification", back_populates="user", cascade="all, delete-orphan")
+    refresh_tokens = relationship(
+        "RefreshToken", back_populates="user", cascade="all, delete-orphan"
+    )
+    verifications = relationship(
+        "Verification", back_populates="user", cascade="all, delete-orphan"
+    )
     audit_logs = relationship("AuditLog", back_populates="user", cascade="all, delete-orphan")
-    trust_profile = relationship("TrustProfile", uselist=False, back_populates="user", cascade="all, delete-orphan")
+    trust_profile = relationship(
+        "TrustProfile", uselist=False, back_populates="user", cascade="all, delete-orphan"
+    )
 
     __table_args__ = (
         CheckConstraint(
@@ -75,9 +81,7 @@ class Credential(Base):
     user_id = Column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    credential_type = Column(
-        Enum("password", "pin", name="credential_type"), nullable=False
-    )
+    credential_type = Column(Enum("password", "pin", name="credential_type"), nullable=False)
     hash = Column(Text, nullable=False)
     hash_algo_version = Column(Integer, nullable=False, default=1)
     updated_at = Column(

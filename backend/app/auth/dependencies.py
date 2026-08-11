@@ -6,6 +6,7 @@ from app.auth.models import User
 from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import decode_token
 from app.db.base import get_session
+from app.users.models import TrustProfile
 
 
 async def get_current_user(
@@ -39,11 +40,20 @@ async def get_current_user(
     return user
 
 
+async def get_user_trust_level_value(user_id, session: AsyncSession) -> int:
+    result = await session.execute(
+        select(TrustProfile.trust_level).where(TrustProfile.user_id == user_id)
+    )
+    level = result.scalar_one_or_none()
+    return level if level is not None else 0
+
+
 def require_trust_level(min_level: int):
-    async def _check(user: User = Depends(get_current_user)) -> User:
-        trust_level = getattr(user, "trust_level", 0)
-        if trust_level is None:
-            trust_level = 0
+    async def _check(
+        user: User = Depends(get_current_user),
+        session: AsyncSession = Depends(get_session),
+    ) -> User:
+        trust_level = await get_user_trust_level_value(user.id, session)
         if trust_level < min_level:
             raise ForbiddenException(
                 f"Trust level {min_level} required, current level: {trust_level}"

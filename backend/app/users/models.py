@@ -58,12 +58,18 @@ class TrustEvent(Base):
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
     event_type = Column(String(100), nullable=False)
-    direction = Column(
-        Enum("increase", "decrease", name="trust_direction"), nullable=False
-    )
+    direction = Column(Enum("increase", "decrease", name="trust_direction"), nullable=False)
     weight = Column(Float, nullable=False, default=0.0)
     reason = Column(Text, nullable=True)
     related_entity_ref = Column(String(255), nullable=True)
+    # Enriched fields (migration 0002): versioned envelope + score delta trail.
+    event_version = Column(Integer, nullable=False, default=1)
+    previous_score = Column(Float, nullable=True)
+    new_score = Column(Float, nullable=True)
+    source = Column(String(100), nullable=True)
+    correlation_id = Column(String(100), nullable=True, index=True)
+    occurred_at = Column(DateTime(timezone=True), nullable=True)
+    metadata_ = Column("metadata", Text, nullable=True)
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,
@@ -113,9 +119,7 @@ class UserRole(Base):
     user_id = Column(
         UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )
-    role_id = Column(
-        UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False
-    )
+    role_id = Column(UUID(as_uuid=True), ForeignKey("roles.id", ondelete="CASCADE"), nullable=False)
     assigned_at = Column(
         DateTime(timezone=True),
         nullable=False,

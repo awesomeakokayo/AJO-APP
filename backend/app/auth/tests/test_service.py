@@ -47,9 +47,7 @@ async def test_register_creates_credential(session: AsyncSession):
         request_id=str(uuid.uuid4()),
         session=session,
     )
-    result = await session.execute(
-        select(Credential).where(Credential.user_id == user.id)
-    )
+    result = await session.execute(select(Credential).where(Credential.user_id == user.id))
     cred = result.scalar_one()
     assert cred.credential_type == "pin"
     assert verify_pin("5678", cred.hash)
@@ -66,9 +64,7 @@ async def test_register_creates_trust_profile(session: AsyncSession):
         request_id=str(uuid.uuid4()),
         session=session,
     )
-    result = await session.execute(
-        select(TrustProfile).where(TrustProfile.user_id == user.id)
-    )
+    result = await session.execute(select(TrustProfile).where(TrustProfile.user_id == user.id))
     profile = result.scalar_one()
     assert profile.trust_level == 0
 
@@ -84,9 +80,7 @@ async def test_register_creates_audit_log(session: AsyncSession):
         request_id="test-req-123",
         session=session,
     )
-    result = await session.execute(
-        select(AuditLog).where(AuditLog.user_id == user.id)
-    )
+    result = await session.execute(select(AuditLog).where(AuditLog.user_id == user.id))
     log = result.scalar_one()
     assert log.action == "user.registered"
     assert log.ip_address == "127.0.0.1"

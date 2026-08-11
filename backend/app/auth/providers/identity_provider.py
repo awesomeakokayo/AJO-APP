@@ -67,7 +67,9 @@ class DojahProvider:
             verified = data.get("entity", {}).get("account_number") is not None
             logger.info(
                 "Dojah bank verify %s @ %s — verified: %s",
-                account_number, bank_code, verified,
+                account_number,
+                bank_code,
+                verified,
             )
             return {
                 "verified": verified,
@@ -119,7 +121,9 @@ class DojahProvider:
             resp.raise_for_status()
             data = resp.json()
             hits = data.get("entity", [])
-            logger.info("Dojah AML screening for %s %s — hits: %d", first_name, last_name, len(hits))
+            logger.info(
+                "Dojah AML screening for %s %s — hits: %d", first_name, last_name, len(hits)
+            )
             return {
                 "hits": hits,
                 "flagged": len(hits) > 0,

@@ -17,7 +17,9 @@ from app.db.base import get_session
 from app.users.models import TrustProfile
 
 
-async def get_user_trust_level(user_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> int:
+async def get_user_trust_level(
+    user_id: uuid.UUID, session: AsyncSession = Depends(get_session)
+) -> int:
     result = await session.execute(
         select(TrustProfile.trust_level).where(TrustProfile.user_id == user_id)
     )
@@ -25,7 +27,9 @@ async def get_user_trust_level(user_id: uuid.UUID, session: AsyncSession = Depen
     return row if row is not None else 0
 
 
-async def get_user_public_profile(user_id: uuid.UUID, session: AsyncSession = Depends(get_session)) -> dict:
+async def get_user_public_profile(
+    user_id: uuid.UUID, session: AsyncSession = Depends(get_session)
+) -> dict:
     result = await session.execute(
         select(User, TrustProfile)
         .outerjoin(TrustProfile, TrustProfile.user_id == User.id)

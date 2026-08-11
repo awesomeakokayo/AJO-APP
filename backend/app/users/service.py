@@ -18,9 +18,7 @@ async def get_user_profile(user_id: uuid.UUID, session: AsyncSession) -> User:
 
 
 async def get_trust_profile(user_id: uuid.UUID, session: AsyncSession) -> TrustProfile:
-    result = await session.execute(
-        select(TrustProfile).where(TrustProfile.user_id == user_id)
-    )
+    result = await session.execute(select(TrustProfile).where(TrustProfile.user_id == user_id))
     profile = result.scalar_one_or_none()
     if not profile:
         raise NotFoundException("Trust profile not found")

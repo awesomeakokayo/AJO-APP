@@ -3,7 +3,6 @@ import os
 import uuid
 from datetime import datetime, timedelta, timezone
 
-import redis.asyncio as aioredis
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -18,6 +17,7 @@ from app.core.exceptions import (
     UnauthorizedException,
 )
 from app.core.logging_ import get_logger
+from app.core.redis_client import get_redis
 from app.core.security import (
     create_access_token,
     create_refresh_token_jwt,
@@ -33,28 +33,21 @@ def _hash_token(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-async def _get_redis() -> aioredis.Redis:
-    return await aioredis.from_url(settings.redis_url, decode_responses=True)
-
-
 async def _generate_otp(user_id: str, purpose: str, ttl: int | None = None) -> str:
-    r = await _get_redis()
+    r = await get_redis()
     otp = str(os.urandom(4).hex())[: settings.otp_length]
     key = f"otp:{purpose}:{user_id}"
     await r.setex(key, ttl or settings.otp_ttl_seconds, otp)
-    await r.close()
     return otp
 
 
 async def _verify_otp(user_id: str, otp: str, purpose: str) -> bool:
-    r = await _get_redis()
+    r = await get_redis()
     key = f"otp:{purpose}:{user_id}"
     stored = await r.get(key)
     if stored is None or stored != otp:
-        await r.close()
         return False
     await r.delete(key)
-    await r.close()
     return True
 
 
@@ -68,11 +61,20 @@ async def _apply_lockout(user: User, session: AsyncSession) -> None:
     attempts = user.failed_login_attempts + 1
     if attempts >= settings.account_lockout_threshold:
         delay = min(
-            settings.account_lockout_base_seconds * (2 ** (attempts - settings.account_lockout_threshold)),
+            settings.account_lockout_base_seconds
+            * (2 ** (attempts - settings.account_lockout_threshold)),
             settings.account_lockout_max_seconds,
         )
         user.locked_until = datetime.now(timezone.utc) + timedelta(seconds=delay)
     user.failed_login_attempts = attempts
+
+
+async def _get_trust_level(user_id, session: AsyncSession) -> int:
+    result = await session.execute(
+        select(TrustProfile.trust_level).where(TrustProfile.user_id == user_id)
+    )
+    level = result.scalar_one_or_none()
+    return level if level is not None else 0
 
 
 async def register(
@@ -130,7 +132,13 @@ async def register(
     audit = AuditLog(
         user_id=user.id,
         action="user.registered",
-        metadata_='{"full_name": "' + full_name + '", "phone": "' + phone + '", "email": "' + email + '"}',
+        metadata_='{"full_name": "'
+        + full_name
+        + '", "phone": "'
+        + phone
+        + '", "email": "'
+        + email
+        + '"}',
         ip_address=ip_address,
         request_id=request_id,
     )
@@ -140,11 +148,17 @@ async def register(
 
     phone_otp = await _generate_otp(str(user.id), "phone_verify")
     email_otp = await _generate_otp(str(user.id), "email_verify")
-    logger.info(
-        "OTP for user %s — phone: %s, email: %s",
-        user.id, phone_otp, email_otp,
-        extra={"correlation_id": request_id},
-    )
+    if settings.otp_console_echo:
+        logger.info(
+            "OTP for user %s — phone: %s, email: %s",
+            user.id,
+            phone_otp,
+            email_otp,
+            extra={"correlation_id": request_id},
+        )
+    from app.auth.providers.otp_provider import dispatch_otp
+
+    await dispatch_otp(phone, phone_otp)
 
     return user
 
@@ -179,6 +193,17 @@ async def verify_phone(user_id: uuid.UUID, otp: str, session: AsyncSession) -> U
     session.add(audit)
     await session.flush()
 
+    from app.trust.publish import record_and_enqueue
+
+    await record_and_enqueue(
+        session,
+        "identity.phone_verified",
+        user_id=user.id,
+        actor="auth",
+        source="phone_otp_verification",
+        reason="phone verified via otp",
+    )
+
     return user
 
 
@@ -212,6 +237,17 @@ async def verify_email(user_id: uuid.UUID, otp: str, session: AsyncSession) -> U
     session.add(audit)
     await session.flush()
 
+    from app.trust.publish import record_and_enqueue
+
+    await record_and_enqueue(
+        session,
+        "identity.email_verified",
+        user_id=user.id,
+        actor="auth",
+        source="email_otp_verification",
+        reason="email verified via otp",
+    )
+
     return user
 
 
@@ -228,10 +264,17 @@ async def resend_otp(user_id: uuid.UUID, verification_type: str, session: AsyncS
 
     purpose = f"{verification_type}_verify"
     otp = await _generate_otp(str(user.id), purpose)
-    logger.info(
-        "Resent OTP for user %s (%s): %s",
-        user.id, verification_type, otp,
-    )
+    if settings.otp_console_echo:
+        logger.info(
+            "Resent OTP for user %s (%s): %s",
+            user.id,
+            verification_type,
+            otp,
+        )
+    recipient = user.phone if verification_type == "phone" else user.email
+    from app.auth.providers.otp_provider import dispatch_otp
+
+    await dispatch_otp(recipient, otp)
 
 
 async def login(
@@ -256,9 +299,7 @@ async def login(
         raise TooManyRequestsException("Account temporarily locked. Try again later.")
 
     cred_result = await session.execute(
-        select(Credential).where(
-            Credential.user_id == user.id, Credential.credential_type == "pin"
-        )
+        select(Credential).where(Credential.user_id == user.id, Credential.credential_type == "pin")
     )
     credential = cred_result.scalar_one_or_none()
     if not credential or not verify_pin(pin, credential.hash):
@@ -273,6 +314,27 @@ async def login(
         )
         session.add(audit)
         await session.flush()
+
+        if user.failed_login_attempts >= settings.account_lockout_threshold:
+            from app.trust.publish import record_and_enqueue
+
+            security_event = SecurityEvent(
+                user_id=user.id,
+                event_type="failed_login_threshold",
+                triggered_step_up="pending",
+                created_at=datetime.now(timezone.utc),
+            )
+            session.add(security_event)
+            await record_and_enqueue(
+                session,
+                "security.failed_login_threshold",
+                user_id=user.id,
+                actor="auth",
+                source="login",
+                reason="failed login attempts reached lockout threshold",
+                metadata={"failed_login_attempts": user.failed_login_attempts},
+            )
+
         raise UnauthorizedException("Invalid credentials")
 
     user.failed_login_attempts = 0
@@ -312,9 +374,10 @@ async def login(
         await session.flush()
 
     family_id = str(uuid.uuid4())
+    trust_level = await _get_trust_level(user.id, session)
     access_token = create_access_token(
         str(user.id),
-        trust_level=getattr(user, "trust_level", 0),
+        trust_level=trust_level,
         roles=[],
     )
     refresh_token_str = create_refresh_token_jwt(str(user.id), family_id)
@@ -342,6 +405,14 @@ async def login(
     return user, access_token, refresh_token_str, str(family_id)
 
 
+async def _revoke_token_family(family_id, session: AsyncSession) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.family_id == family_id, RefreshToken.status == "active")
+        .values(status="revoked")
+    )
+
+
 async def rotate_refresh_token(
     refresh_token_str: str,
     session: AsyncSession,
@@ -364,11 +435,9 @@ async def rotate_refresh_token(
         raise UnauthorizedException("Refresh token expired")
 
     if token.status == "rotated":
-        await session.execute(
-            update(RefreshToken)
-            .where(RefreshToken.family_id == token.family_id)
-            .values(status="revoked")
-        )
+        # Genuine reuse: the token was already consumed. Revoke the entire
+        # session family and force re-authentication.
+        await _revoke_token_family(token.family_id, session)
         audit = AuditLog(
             user_id=token.user_id,
             action="token.reuse_detected",
@@ -380,18 +449,38 @@ async def rotate_refresh_token(
             "Refresh token reuse detected. All sessions in this family have been revoked."
         )
 
-    token.status = "rotated"
-    await session.flush()
+    # Atomic claim: only one concurrent request can transition active -> rotated.
+    claimed = await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.id == token.id, RefreshToken.status == "active")
+        .values(status="rotated")
+        .returning(RefreshToken.id)
+    )
+    if claimed.scalar_one_or_none() is None:
+        # We lost the race to another request using the same token.
+        await _revoke_token_family(token.family_id, session)
+        session.add(
+            AuditLog(
+                user_id=token.user_id,
+                action="token.reuse_detected",
+                metadata_=f'{{"family_id": "{token.family_id}", "mode": "race"}}',
+            )
+        )
+        await session.flush()
+        raise UnauthorizedException(
+            "Refresh token reuse detected. All sessions in this family have been revoked."
+        )
 
-    new_family_id = str(uuid.uuid4())
+    # Successor stays in the same session family so reuse of any prior token
+    # in the chain revokes the whole session.
     new_access = create_access_token(str(token.user_id))
-    new_refresh = create_refresh_token_jwt(str(token.user_id), new_family_id)
+    new_refresh = create_refresh_token_jwt(str(token.user_id), str(token.family_id))
 
     new_token = RefreshToken(
         user_id=token.user_id,
         device_id=token.device_id,
         token_hash=_hash_token(new_refresh),
-        family_id=new_family_id,
+        family_id=token.family_id,
         issued_at=now,
         expires_at=now + timedelta(days=settings.refresh_token_ttl_days),
         status="active",
@@ -449,9 +538,7 @@ async def change_pin(
     session: AsyncSession,
 ) -> None:
     result = await session.execute(
-        select(Credential).where(
-            Credential.user_id == user_id, Credential.credential_type == "pin"
-        )
+        select(Credential).where(Credential.user_id == user_id, Credential.credential_type == "pin")
     )
     credential = result.scalar_one_or_none()
     if not credential:
@@ -481,13 +568,16 @@ async def change_pin(
 
 
 async def request_pin_reset(identifier: str) -> None:
-    r = await _get_redis()
+    r = await get_redis()
     reset_key = f"pin_reset:{identifier}"
     await r.delete(reset_key)
     otp = str(os.urandom(4).hex())[: settings.otp_length]
     await r.setex(reset_key, settings.otp_ttl_seconds, otp)
-    logger.info("PIN reset OTP for %s: %s", identifier, otp)
-    await r.close()
+    if settings.otp_console_echo:
+        logger.info("PIN reset OTP for %s: %s", identifier, otp)
+    from app.auth.providers.otp_provider import dispatch_otp
+
+    await dispatch_otp(identifier, otp)
 
 
 async def confirm_pin_reset(
@@ -496,14 +586,12 @@ async def confirm_pin_reset(
     new_pin: str,
     session: AsyncSession,
 ) -> User:
-    r = await _get_redis()
+    r = await get_redis()
     reset_key = f"pin_reset:{identifier}"
     stored = await r.get(reset_key)
     if stored is None or stored != otp:
-        await r.close()
         raise BadRequestException("Invalid or expired OTP")
     await r.delete(reset_key)
-    await r.close()
 
     result = await session.execute(
         select(User).where((User.phone == identifier) | (User.email == identifier))
@@ -513,9 +601,7 @@ async def confirm_pin_reset(
         raise NotFoundException("User not found")
 
     cred_result = await session.execute(
-        select(Credential).where(
-            Credential.user_id == user.id, Credential.credential_type == "pin"
-        )
+        select(Credential).where(Credential.user_id == user.id, Credential.credential_type == "pin")
     )
     credential = cred_result.scalar_one_or_none()
     if credential:
@@ -545,6 +631,35 @@ async def confirm_pin_reset(
         action="user.pin_reset",
     )
     session.add(audit)
+
+    from app.trust.publish import record_and_enqueue
+
+    await record_and_enqueue(
+        session,
+        "security.pin_reset",
+        user_id=user.id,
+        actor="auth",
+        source="pin_reset",
+        reason="pin reset via otp",
+    )
+
+    revoked = await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user.id, RefreshToken.status == "active")
+        .values(status="revoked")
+    )
+    await session.execute(
+        update(Device)
+        .where(Device.user_id == user.id, Device.status != "revoked")
+        .values(status="revoked")
+    )
+    session.add(
+        AuditLog(
+            user_id=user.id,
+            action="user.pin_reset_sessions_revoked",
+            metadata_=f'{{"revoked_tokens": {revoked.rowcount}}}',
+        )
+    )
     await session.flush()
 
     return user

@@ -114,9 +114,7 @@ async def refresh_endpoint(
     body: RefreshRequest,
     session: AsyncSession = Depends(get_session),
 ):
-    access, new_refresh = await rotate_refresh_token(
-        body.refresh_token, session
-    )
+    access, new_refresh = await rotate_refresh_token(body.refresh_token, session)
     return TokenResponse(access_token=access, refresh_token=new_refresh)
 
 
