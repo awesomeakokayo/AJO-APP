@@ -1,35 +1,36 @@
 import time
 
-import redis.asyncio as aioredis
-
 from app.core.config import settings
 from app.core.exceptions import TooManyRequestsException
+from app.core.logging_ import get_logger
+from app.core.redis_client import get_redis
+
+logger = get_logger(__name__)
 
 
 class RateLimiter:
-    def __init__(self) -> None:
-        self._redis: aioredis.Redis | None = None
+    @staticmethod
+    async def check(key: str, max_requests: int, window_seconds: int) -> None:
+        try:
+            r = await get_redis()
+            now = int(time.time())
+            window_start = now - window_seconds
 
-    async def _get_redis(self) -> aioredis.Redis:
-        if self._redis is None:
-            self._redis = await aioredis.from_url(
-                settings.redis_url, decode_responses=True
-            )
-        return self._redis
+            await r.zremrangebyscore(key, 0, window_start)
+            count = await r.zcard(key)
 
-    async def check(self, key: str, max_requests: int, window_seconds: int) -> None:
-        r = await self._get_redis()
-        now = int(time.time())
-        window_start = now - window_seconds
+            if count >= max_requests:
+                raise TooManyRequestsException()
 
-        await r.zremrangebyscore(key, 0, window_start)
-        count = await r.zcard(key)
-
-        if count >= max_requests:
-            raise TooManyRequestsException()
-
-        await r.zadd(key, {str(now): now})
-        await r.expire(key, window_seconds)
+            await r.zadd(key, {str(now): now})
+            await r.expire(key, window_seconds)
+        except TooManyRequestsException:
+            raise
+        except Exception as exc:
+            # Fail closed: if Redis is unavailable, throttle/reject rather than
+            # passing traffic through without any rate limiting.
+            logger.error("Rate limiter unavailable (%s); rejecting request", exc)
+            raise TooManyRequestsException("Service temporarily unavailable. Try again shortly.")
 
     async def check_ip(self, ip: str, endpoint: str) -> None:
         if endpoint in ("login",):
@@ -60,9 +61,9 @@ class RateLimiter:
             )
 
     async def close(self) -> None:
-        if self._redis is not None:
-            await self._redis.close()
-            self._redis = None
+        from app.core.redis_client import close_redis
+
+        await close_redis()
 
 
 rate_limiter = RateLimiter()

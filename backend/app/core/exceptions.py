@@ -40,3 +40,13 @@ class TooManyRequestsException(AppException):
 class BadRequestException(AppException):
     def __init__(self, detail: str = "Bad request"):
         super().__init__(detail=detail, status_code=status.HTTP_400_BAD_REQUEST)
+
+
+class ProviderUnavailableException(AppException):
+    """A third-party provider (Termii/Twilio/Dojah) failed or is unavailable."""
+
+    def __init__(self, detail: str = "Verification service temporarily unavailable"):
+        super().__init__(
+            detail=detail,
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )

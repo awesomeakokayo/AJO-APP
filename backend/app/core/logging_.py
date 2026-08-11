@@ -26,6 +26,7 @@ def _init_sentry() -> None:
         return
     try:
         import sentry_sdk
+
         sentry_sdk.init(
             dsn=settings.sentry_dsn,
             environment=settings.sentry_environment,

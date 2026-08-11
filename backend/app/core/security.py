@@ -49,9 +49,7 @@ def create_access_token(
         "trust_level": trust_level,
         "roles": roles or [],
         "iat": int(now.timestamp()),
-        "exp": int(
-            (now + timedelta(minutes=settings.access_token_ttl_minutes)).timestamp()
-        ),
+        "exp": int((now + timedelta(minutes=settings.access_token_ttl_minutes)).timestamp()),
         "jti": str(uuid.uuid4()),
         "type": "access",
     }
@@ -68,9 +66,7 @@ def create_refresh_token_jwt(user_id: str, family_id: str) -> str:
         "sub": user_id,
         "family_id": family_id,
         "iat": int(now.timestamp()),
-        "exp": int(
-            (now + timedelta(days=settings.refresh_token_ttl_days)).timestamp()
-        ),
+        "exp": int((now + timedelta(days=settings.refresh_token_ttl_days)).timestamp()),
         "jti": str(uuid.uuid4()),
         "type": "refresh",
     }

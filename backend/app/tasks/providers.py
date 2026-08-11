@@ -35,51 +35,14 @@ def send_otp_task(self, recipient: str, message: str) -> dict:
 
 @celery_app.task(bind=True, max_retries=2, default_retry_delay=60)
 def recalculate_trust_level_task(self, user_id: str) -> int:
-    """Recalculate a user's trust score from accumulated TrustEvents."""
-    import asyncio
-    from sqlalchemy import select
-    from app.db.base import async_session_factory
-    from app.users.models import TrustProfile, TrustEvent
+    """Backwards-compatible alias for app.trust.tasks.recalculate_trust_task.
 
-    async def _recalc():
-        async with async_session_factory() as session:
-            result = await session.execute(
-                select(TrustProfile).where(TrustProfile.user_id == user_id)
-            )
-            profile = result.scalar_one_or_none()
-            if not profile:
-                return 0
-
-            events = await session.execute(
-                select(TrustEvent).where(TrustEvent.user_id == user_id)
-            )
-            score = 0.0
-            for ev in events.scalars():
-                score += ev.weight if ev.direction == "increase" else -ev.weight
-
-            from datetime import datetime, timezone
-            score = max(0.0, min(5.0, score))
-            profile.overall_trust_index = score
-
-            thresholds = [(4.5, 5), (3.5, 4), (2.5, 3), (1.5, 2), (0.5, 1)]
-            new_level = 0
-            for threshold, level in thresholds:
-                if score >= threshold:
-                    new_level = level
-                    break
-
-            profile.trust_level = new_level
-            profile.last_recalculated_at = datetime.now(timezone.utc)
-            await session.flush()
-            await session.commit()
-            return new_level
+    Deployments still referencing this old name get the authoritative
+    implementation from the trust service.
+    """
+    from app.trust.tasks import recalculate_trust_task
 
     try:
-        loop = asyncio.new_event_loop()
-        level = loop.run_until_complete(_recalc())
-        loop.close()
-        logger.info("Trust recalculated for user %s — level %d", user_id, level)
-        return level
+        return recalculate_trust_task.run(user_id=user_id)
     except Exception as exc:
-        logger.error("Trust recalculation failed for user %s: %s", user_id, exc)
         raise self.retry(exc=exc)

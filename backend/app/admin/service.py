@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.models import AuditLog, User, Verification
 from app.core.exceptions import BadRequestException, NotFoundException
-from app.users.models import TrustEvent, TrustProfile
+from app.users.models import SecurityEvent
 
 
 async def get_verification_queue(session: AsyncSession) -> list[dict]:
@@ -37,40 +37,49 @@ async def override_trust_level(
     admin_id: uuid.UUID,
     session: AsyncSession,
 ) -> None:
-    if new_level < 0 or new_level > 5:
-        raise BadRequestException("Trust level must be between 0 and 5")
+    """Delegate to the trust service, the single authority over trust scores."""
+    from app.trust.service import apply_admin_override
 
-    result = await session.execute(select(TrustProfile).where(TrustProfile.user_id == user_id))
-    profile = result.scalar_one_or_none()
-    if not profile:
-        raise NotFoundException("User trust profile not found")
-
-    old_level = profile.trust_level
-    profile.trust_level = new_level
-    profile.last_recalculated_at = datetime.now(timezone.utc)
-
-    direction = "increase" if new_level > old_level else "decrease"
-    trust_event = TrustEvent(
+    await apply_admin_override(
         user_id=user_id,
-        event_type="admin_override",
-        direction=direction,
-        weight=abs(new_level - old_level),
+        target_level=new_level,
         reason=reason,
+        admin_id=admin_id,
+        session=session,
     )
-    session.add(trust_event)
-
-    audit = AuditLog(
-        user_id=user_id,
-        action="admin.trust_level_override",
-        metadata_=json.dumps({
-            "old_level": old_level,
-            "new_level": new_level,
-            "reason": reason,
-            "admin_id": str(admin_id),
-        }),
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="admin.trust_level_override",
+            metadata_=json.dumps(
+                {"new_level": new_level, "reason": reason, "admin_id": str(admin_id)}
+            ),
+        )
     )
-    session.add(audit)
     await session.flush()
+
+
+async def _write_security_event(user_id, event_type, reason) -> SecurityEvent:
+    return SecurityEvent(
+        user_id=user_id,
+        event_type=event_type,
+        triggered_step_up="pending",
+        created_at=datetime.now(timezone.utc),
+    )
+
+
+async def _record_trust_event(session, event_type, user_id, reason, related=None):
+    from app.trust.publish import record_and_enqueue
+
+    await record_and_enqueue(
+        session,
+        event_type,
+        user_id=user_id,
+        actor="admin",
+        source="admin_service",
+        reason=reason,
+        related_entity_ref=related,
+    )
 
 
 async def suspend_user(
@@ -90,12 +99,14 @@ async def suspend_user(
     user.status = "suspended"
     user.updated_at = datetime.now(timezone.utc)
 
-    audit = AuditLog(
-        user_id=user_id,
-        action="admin.user_suspended",
-        metadata_=json.dumps({"reason": reason, "admin_id": str(admin_id)}),
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="admin.user_suspended",
+            metadata_=json.dumps({"reason": reason, "admin_id": str(admin_id)}),
+        )
     )
-    session.add(audit)
+    await _record_trust_event(session, "admin.user_suspended", user_id, reason)
     await session.flush()
 
 
@@ -116,12 +127,14 @@ async def reinstate_user(
     user.status = "active"
     user.updated_at = datetime.now(timezone.utc)
 
-    audit = AuditLog(
-        user_id=user_id,
-        action="admin.user_reinstated",
-        metadata_=json.dumps({"reason": reason, "admin_id": str(admin_id)}),
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="admin.user_reinstated",
+            metadata_=json.dumps({"reason": reason, "admin_id": str(admin_id)}),
+        )
     )
-    session.add(audit)
+    await _record_trust_event(session, "admin.user_reinstated", user_id, reason)
     await session.flush()
 
 
@@ -139,10 +152,13 @@ async def ban_user(
     user.status = "banned"
     user.updated_at = datetime.now(timezone.utc)
 
-    audit = AuditLog(
-        user_id=user_id,
-        action="admin.user_banned",
-        metadata_=json.dumps({"reason": reason, "admin_id": str(admin_id)}),
+    session.add(_write_security_event(user_id, "user_banned", reason))
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="admin.user_banned",
+            metadata_=json.dumps({"reason": reason, "admin_id": str(admin_id)}),
+        )
     )
-    session.add(audit)
+    # Terminal state: no trust recalculation is enqueued for bans.
     await session.flush()

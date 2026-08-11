@@ -1,19 +1,20 @@
 import pathlib
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings
 
 
 class Settings(BaseSettings):
     app_name: str = "Ajo Auth Backend"
+    app_env: str = Field(
+        default="development", pattern="^(development|testing|staging|production)$"
+    )
     debug: bool = False
 
     database_url: str = Field(
         default="postgresql+asyncpg://postgres:postgres@localhost:5432/ajo_auth"
     )
-    database_url_sync: str = Field(
-        default="postgresql://postgres:postgres@localhost:5432/ajo_auth"
-    )
+    database_url_sync: str = Field(default="postgresql://postgres:postgres@localhost:5432/ajo_auth")
 
     redis_url: str = Field(default="redis://localhost:6379/0")
 
@@ -47,6 +48,9 @@ class Settings(BaseSettings):
 
     log_level: str = "INFO"
 
+    security_hsts_enabled: bool = False
+    otp_console_echo: bool = True
+
     termii_api_key: str = Field(default="")
     termii_api_url: str = "https://api.termii.com"
     termii_sender_id: str = "AjoApp"
@@ -74,6 +78,16 @@ class Settings(BaseSettings):
     storage_endpoint_url: str = Field(default="")
 
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
+
+    @model_validator(mode="after")
+    def _apply_env_profile(self) -> "Settings":
+        if self.app_env == "production":
+            self.debug = False
+            self.security_hsts_enabled = True
+            self.otp_console_echo = False
+        elif self.app_env == "staging":
+            self.otp_console_echo = False
+        return self
 
     def __init__(self, **kwargs):
         super().__init__(**kwargs)

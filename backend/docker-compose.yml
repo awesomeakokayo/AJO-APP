@@ -19,6 +19,7 @@ services:
     image: redis:7-alpine
     ports:
       - "6379:6379"
+    command: ["redis-server", "--appendonly", "yes"]
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
@@ -35,32 +36,55 @@ services:
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
+      APP_ENV: ${APP_ENV:-development}
     env_file:
       - .env
+    volumes:
+      - ./jwt_private.pem:/app/jwt_private.pem:ro
+      - ./jwt_public.pem:/app/jwt_public.pem:ro
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    volumes:
-      - .:/app
 
   worker:
     build: .
-    command: celery -A app.core.celery_app worker --loglevel=info --concurrency=2
+    command: celery -A app.core.celery_app worker --loglevel=info --concurrency=2 --without-gossip
     environment:
       DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/ajo_auth
       DATABASE_URL_SYNC: postgresql://postgres:postgres@postgres:5432/ajo_auth
       REDIS_URL: redis://redis:6379/0
       CELERY_BROKER_URL: redis://redis:6379/1
       CELERY_RESULT_BACKEND: redis://redis:6379/2
+      APP_ENV: ${APP_ENV:-development}
+      SKIP_MIGRATIONS: "1"
+    volumes:
+      - ./jwt_private.pem:/app/jwt_private.pem:ro
+      - ./jwt_public.pem:/app/jwt_public.pem:ro
     env_file:
       - .env
     depends_on:
       redis:
         condition: service_healthy
-    volumes:
-      - .:/app
+      postgres:
+        condition: service_healthy
+
+  beat:
+    build: .
+    command: celery -A app.core.celery_app beat --loglevel=info
+    environment:
+      DATABASE_URL: postgresql+asyncpg://postgres:postgres@postgres:5432/ajo_auth
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+      APP_ENV: ${APP_ENV:-development}
+      SKIP_MIGRATIONS: "1"
+    env_file:
+      - .env
+    depends_on:
+      redis:
+        condition: service_healthy
 
 volumes:
   pgdata:

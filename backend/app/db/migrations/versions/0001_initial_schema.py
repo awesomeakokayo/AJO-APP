@@ -52,7 +52,13 @@ def upgrade() -> None:
     op.create_table(
         "credentials",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column(
             "credential_type",
             sa.Enum("password", "pin", name="credential_type"),
@@ -67,7 +73,13 @@ def upgrade() -> None:
     op.create_table(
         "devices",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("device_fingerprint", sa.String(512), nullable=False),
         sa.Column("first_seen_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("last_seen_at", sa.DateTime(timezone=True), nullable=False),
@@ -92,8 +104,19 @@ def upgrade() -> None:
     op.create_table(
         "refresh_tokens",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
-        sa.Column("device_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("devices.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
+        sa.Column(
+            "device_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("devices.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("token_hash", sa.String(128), unique=True, nullable=False),
         sa.Column("family_id", postgresql.UUID(as_uuid=True), nullable=False, index=True),
         sa.Column("issued_at", sa.DateTime(timezone=True), nullable=False),
@@ -120,11 +143,22 @@ def upgrade() -> None:
     op.create_table(
         "verifications",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column(
             "verification_type",
             sa.Enum(
-                "phone", "email", "nin", "bvn", "face", "bank",
+                "phone",
+                "email",
+                "nin",
+                "bvn",
+                "face",
+                "bank",
                 name="verification_type",
             ),
             nullable=False,
@@ -134,7 +168,11 @@ def upgrade() -> None:
         sa.Column(
             "status",
             sa.Enum(
-                "not_started", "pending", "verified", "failed", "expired",
+                "not_started",
+                "pending",
+                "verified",
+                "failed",
+                "expired",
                 name="verification_status",
             ),
             nullable=False,
@@ -152,7 +190,13 @@ def upgrade() -> None:
     op.create_table(
         "audit_logs",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="SET NULL"), nullable=True, index=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="SET NULL"),
+            nullable=True,
+            index=True,
+        ),
         sa.Column("action", sa.String(100), nullable=False, index=True),
         sa.Column("metadata", sa.Text(), nullable=True),
         sa.Column("ip_address", sa.String(45), nullable=True),
@@ -163,7 +207,13 @@ def upgrade() -> None:
     op.create_table(
         "trust_profiles",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, unique=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            unique=True,
+        ),
         sa.Column("identity_confidence", sa.Float(), nullable=False, server_default="0.0"),
         sa.Column("contribution_reliability", sa.Float(), nullable=False, server_default="0.0"),
         sa.Column("community_rating", sa.Float(), nullable=False, server_default="0.0"),
@@ -183,7 +233,13 @@ def upgrade() -> None:
     op.create_table(
         "trust_events",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("event_type", sa.String(100), nullable=False),
         sa.Column(
             "direction",
@@ -199,7 +255,13 @@ def upgrade() -> None:
     op.create_table(
         "security_events",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
         sa.Column("event_type", sa.String(100), nullable=False),
         sa.Column(
             "triggered_step_up",
@@ -223,8 +285,19 @@ def upgrade() -> None:
     op.create_table(
         "user_roles",
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
-        sa.Column("user_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
-        sa.Column("role_id", postgresql.UUID(as_uuid=True), sa.ForeignKey("roles.id", ondelete="CASCADE"), nullable=False),
+        sa.Column(
+            "user_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("users.id", ondelete="CASCADE"),
+            nullable=False,
+            index=True,
+        ),
+        sa.Column(
+            "role_id",
+            postgresql.UUID(as_uuid=True),
+            sa.ForeignKey("roles.id", ondelete="CASCADE"),
+            nullable=False,
+        ),
         sa.Column("assigned_at", sa.DateTime(timezone=True), nullable=False),
     )
 
