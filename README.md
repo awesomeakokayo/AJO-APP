@@ -1,74 +1,176 @@
-# Ajo
+# AJO — Cooperative Finance Platform
 
-Rotating Cooperative Savings (ROSCA) Platform for Africa.
+A software system for managing community-based savings circles and cooperative financial arrangements. Designed for member-owned circles where contributions are pooled and distributed according to agreed-upon rules.
 
-Ajo connects members into savings circles where everyone contributes on a schedule and takes turns receiving the pooled payout. Trust is earned through transparent, evidence-based reputation — not blind platform trust.
+---
 
-## Architecture
+## Overview
 
-```
-ajo-app/
-├── backend/          # Python/FastAPI — authentication, identity, trust, admin
-├── frontend/         # (separate repository)
-```
+This platform enables the creation and management of rotating savings and credit associations (ROSCAs) and similar cooperative finance models. It supports:
 
-The backend is a **modular monolith** — one deployable app with domain boundaries enforced at the import level.
+- **Circle management**: Create, join, and manage savings groups with configurable contribution rules
+- **Member participation**: Join circles, make contributions, and receive payouts according to agreed schedules
+- **Financial tracking**: Double-entry ledger for contributions, payouts, and settlements
+- **Member verification**: Identity and reliability tracking across circle participation
+- **Recommendation engine**: Suggest relevant circles based on member preferences and eligibility
 
-### Domains
+The system is built with financial integrity, auditability, and user autonomy as core principles.
 
-| Domain | Owner | Responsibility |
-|---|---|---|
-| Auth & Identity | You | Registration, login, MFA, JWT sessions, device trust, KYC verification (Termii, Twilio, Dojah) |
-| Users & Trust | You | Trust profile, trust level computation, trust events |
-| Admin & Risk | You | User suspension, trust overrides, verification queue |
-| Circles | Johab | Savings groups, contributions, payouts |
-| Wallet | Johab | Balances, transactions, payments |
-| Notifications | Johab | In-app, SMS, email, push |
+---
 
-### Module Boundary
+## Getting Started
 
-Other modules (circles, wallet, notifications) may **only** import from `backend/app/auth/public.py`. They must never import `auth.models`, `auth.service`, or any other internal module directly.
+### Prerequisites
 
-## Quick Start
+- Docker and Docker Compose (for PostgreSQL and Redis)
+- Python 3.13+ (if running without Docker)
+- Git for version control
+
+### Quick Setup
+
+The application is containerized. To start:
 
 ```bash
-# 1. Start infrastructure
-cd backend
-docker compose up -d postgres redis
+# 1. Clone the repository
+git clone <repository-url>
+cd ajoserver
 
-# 2. Install dependencies
-pip install -r requirements.txt
+# 2. Copy the example environment file and configure as needed
+cp .env.example .env
+# Edit .env with appropriate values for your environment
+# - Database connection
+# - Redis connection  
+# - Provider configurations (payment gateways, OTP services, KYC providers)
+# - JWT signing keys
 
-# 3. Run migrations
+# 3. Start the infrastructure
+docker compose up -d
+
+# 4. Install dependencies
+uv sync  # or: pip install -r requirements.txt
+
+# 5. Run database migrations
 alembic upgrade head
 
-# 4. Start the API server
-uvicorn app.main:app --reload
-
-# 5. API docs available at
-open http://localhost:8000/docs
+# 6. Start the API server
+uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-## Tech Stack
+The API will be available at `http://localhost:8000`. Interactive documentation is at `http://localhost:8000/docs`.
 
-| Layer | Technology |
-|---|---|
-| Runtime | Python 3.12+ |
-| Framework | FastAPI (async) |
-| Database | PostgreSQL 16 (Neon) |
-| ORM | SQLAlchemy 2.0 Async |
-| Migrations | Alembic |
-| Cache / Sessions | Redis 7 |
-| Auth Tokens | RS256 JWT |
-| Password Hashing | Argon2id |
-| OTP Provider | Termii (primary) / Twilio (backup) |
-| KYC Provider | Dojah (NIN, BVN, face, AML, document) |
-| Background Jobs | Celery + Redis |
-| Monitoring | Sentry |
-| Storage | Cloudflare R2 / AWS S3 |
-| Containerization | Docker + docker-compose |
-| Deployment | Render (initial) |
+### Optional: Background Workers
+
+For payment processing and scheduled tasks:
+
+```bash
+celery -A app.core.celery_app worker -Qajo.tasks,ajo.trust -l info
+celery -A app.core.celery_app beat -l info
+```
+
+---
+
+## Administrative Functions
+
+The system includes functions for member account management:
+
+- **Account deletion**: Members can request deletion of their account and personal data
+- **Data export**: Members can export their participation history and contribution records
+- **Preference controls**: Manage notification preferences, circle discovery settings, and verification status
+
+These functions are designed with user autonomy and data portability in mind, complying with data protection requirements.
+
+---
+
+## Technical Details
+
+### Architecture
+
+The system uses a bounded context architecture where each domain area owns its data and logic. Communication between contexts occurs through versioned domain events using an outbox pattern.
+
+Key technology choices:
+
+- **API**: FastAPI with async support and OpenAPI documentation
+- **Database**: PostgreSQL with async SQLAlchemy 2.0
+- **Queue**: Celery + Redis for task processing
+- **Validation**: Pydantic v2 for request/response modeling
+- **Testing**: pytest with real database fixtures
+- **Linting/Formatting**: Ruff for code quality
+
+### Deployment Considerations
+
+When deploying to production:
+
+- Set `DEBUG=false` and use a production-ready WSGI/ASGI server
+- Load all secrets from a secure vault or secret management service (not from .env files committed to version control)
+- Restrict CORS origins to trusted domains only
+- Enable HTTPS with valid certificates, HSTS, and secure cookie settings
+- Configure Redis with authentication and network restrictions
+- Set up rate limiting on authentication, payment, and KYC endpoints
+- Configure error tracking (Sentry or equivalent)
+- Ensure TLS is enforced end-to-end
+- Set up automated backups for PostgreSQL data
+- Test alembic migrations for both upgrade and rollback scenarios
+
+---
+
+## Development
+
+### Running the Test Suite
+
+```bash
+pytest app/ -q
+```
+
+Specific domains can be targeted:
+
+```bash
+pytest app/recommendations/ app/risk/ app/trust/ -q
+```
+
+### Code Quality
+
+```bash
+# Lint
+ruff check .
+
+# Format
+ruff format .
+```
+
+### Project Structure
+
+The codebase is organized by bounded contexts, each containing its own models, repositories, services, and tests:
+
+- `app/auth/` — Identity, authentication, OTP, sessions
+- `app/users/` — Profiles, trust tracking, security events
+- `app/circles/` — ROSCA circles, membership, rules
+- `app/contributions/` — Obligations, cycles, payouts
+- `app/wallet/` — Double-entry ledger, transactions
+- `app/payments/` — Payment intents, providers, webhooks
+- `app/trust/` — Event-sourced trust scoring
+- `app/risk/` — Risk assessments and security posture
+- `app/recommendations/` — Circle discovery and matching
+- `app/core/` — Configuration, Celery, Redis, health checks
+- `app/shared/` — Event bus and domain events
+
+---
 
 ## License
 
-Proprietary — Ajo Financial Technologies.
+Proprietary — all rights reserved. This software contains confidential information and trade secrets. Unauthorized copying, distribution, or reverse engineering is prohibited.
+
+---
+
+## Security
+
+If you believe you have discovered a security vulnerability, please contact the maintainers privately. Do not publicly disclose security concerns that could impact system integrity.
+
+---
+
+## Contact
+
+For official inquiries, please reach out through the designated channels. This repository is maintained for authorized team members and partners only.
+
+---
+
+*Built for financial cooperatives and community-based savings models.*

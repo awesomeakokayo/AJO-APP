@@ -11,6 +11,7 @@ from app.auth.router_identity import router as identity_router
 from app.circles.router import router as circles_router
 from app.contributions.router import router as contributions_router
 from app.payments.router import router as payments_router
+from app.recommendations.router import router as recommendations_router
 from app.wallet.router import router as wallet_router
 from app.core import health
 from app.core.config import settings
@@ -43,10 +44,12 @@ async def lifespan(app: FastAPI):
     from app.contributions.subscriber import register_contribution_subscribers
     from app.payments.subscriber import register_payment_subscribers
     from app.risk.subscriber import register_risk_subscribers
+    from app.recommendations.subscriber import register_recommendation_subscribers
 
     register_payment_subscribers()
     register_contribution_subscribers()
     register_risk_subscribers()
+    register_recommendation_subscribers()
     logger.info(
         "Event bus initialized: %d subscribers registered",
         count_subscribers(),
@@ -101,6 +104,7 @@ def create_app() -> FastAPI:
     app.include_router(wallet_router)
     app.include_router(payments_router)
     app.include_router(contributions_router)
+    app.include_router(recommendations_router)
     app.include_router(admin_router)
 
     @app.get("/health/live")

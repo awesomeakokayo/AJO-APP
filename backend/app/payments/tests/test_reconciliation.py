@@ -127,7 +127,9 @@ async def test_sweep_reports_missing_ledger_transaction(db, monkeypatch):
     assert txn is not None
     # Ledger entries RESTRICT transaction deletion; remove them first, then the
     # transaction itself so reconciliation sees a missing internal ledger entry.
-    await db.execute(_text("DELETE FROM ledger_entries WHERE transaction_id = :tid"), {"tid": txn.id})
+    await db.execute(
+        _text("DELETE FROM ledger_entries WHERE transaction_id = :tid"), {"tid": txn.id}
+    )
     await db.execute(_text("DELETE FROM transactions WHERE id = :tid"), {"tid": txn.id})
     await db.commit()
 

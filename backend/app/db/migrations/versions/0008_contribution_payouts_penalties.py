@@ -19,40 +19,111 @@ def _uuid():
 
 
 def upgrade():
-    op.add_column("contribution_obligations", sa.Column("recovered_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("payout_obligations", sa.Column("eligible_at", sa.DateTime(timezone=True), nullable=True))
-    op.add_column("payout_obligations", sa.Column("initiated_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "contribution_obligations",
+        sa.Column("recovered_at", sa.DateTime(timezone=True), nullable=True),
+    )
+    op.add_column(
+        "payout_obligations", sa.Column("eligible_at", sa.DateTime(timezone=True), nullable=True)
+    )
+    op.add_column(
+        "payout_obligations", sa.Column("initiated_at", sa.DateTime(timezone=True), nullable=True)
+    )
 
     op.create_table(
         "payout_funding_allocations",
         sa.Column("id", _uuid(), primary_key=True),
-        sa.Column("payout_obligation_id", _uuid(), sa.ForeignKey("payout_obligations.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("cycle_id", _uuid(), sa.ForeignKey("contribution_cycles.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("contribution_obligation_id", _uuid(), sa.ForeignKey("contribution_obligations.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("contributor_membership_id", _uuid(), sa.ForeignKey("circle_memberships.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("recipient_membership_id", _uuid(), sa.ForeignKey("circle_memberships.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column(
+            "payout_obligation_id",
+            _uuid(),
+            sa.ForeignKey("payout_obligations.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "cycle_id",
+            _uuid(),
+            sa.ForeignKey("contribution_cycles.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "contribution_obligation_id",
+            _uuid(),
+            sa.ForeignKey("contribution_obligations.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "contributor_membership_id",
+            _uuid(),
+            sa.ForeignKey("circle_memberships.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "recipient_membership_id",
+            _uuid(),
+            sa.ForeignKey("circle_memberships.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
         sa.Column("expected_amount_minor", sa.BigInteger(), nullable=False),
         sa.Column("transferred_amount_minor", sa.BigInteger(), nullable=False),
-        sa.Column("wallet_transaction_id", _uuid(), sa.ForeignKey("transactions.id", ondelete="SET NULL"), nullable=True),
+        sa.Column(
+            "wallet_transaction_id",
+            _uuid(),
+            sa.ForeignKey("transactions.id", ondelete="SET NULL"),
+            nullable=True,
+        ),
         sa.Column("status", sa.String(24), nullable=False),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("transferred_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("updated_at", sa.DateTime(timezone=True), nullable=False),
-        sa.UniqueConstraint("payout_obligation_id", "contribution_obligation_id", name="uq_payout_allocation_payout_obligation"),
-        sa.CheckConstraint("expected_amount_minor > 0", name="ck_payout_allocations_expected_positive"),
-        sa.CheckConstraint("transferred_amount_minor >= 0", name="ck_payout_allocations_transferred_nonnegative"),
+        sa.UniqueConstraint(
+            "payout_obligation_id",
+            "contribution_obligation_id",
+            name="uq_payout_allocation_payout_obligation",
+        ),
+        sa.CheckConstraint(
+            "expected_amount_minor > 0", name="ck_payout_allocations_expected_positive"
+        ),
+        sa.CheckConstraint(
+            "transferred_amount_minor >= 0", name="ck_payout_allocations_transferred_nonnegative"
+        ),
     )
-    op.create_index("ix_payout_funding_allocations_payout_obligation_id", "payout_funding_allocations", ["payout_obligation_id"])
-    op.create_index("ix_payout_funding_allocations_cycle_id", "payout_funding_allocations", ["cycle_id"])
-    op.create_index("ix_payout_funding_allocations_contributor_membership_id", "payout_funding_allocations", ["contributor_membership_id"])
-    op.create_index("ix_payout_funding_allocations_recipient_membership_id", "payout_funding_allocations", ["recipient_membership_id"])
+    op.create_index(
+        "ix_payout_funding_allocations_payout_obligation_id",
+        "payout_funding_allocations",
+        ["payout_obligation_id"],
+    )
+    op.create_index(
+        "ix_payout_funding_allocations_cycle_id", "payout_funding_allocations", ["cycle_id"]
+    )
+    op.create_index(
+        "ix_payout_funding_allocations_contributor_membership_id",
+        "payout_funding_allocations",
+        ["contributor_membership_id"],
+    )
+    op.create_index(
+        "ix_payout_funding_allocations_recipient_membership_id",
+        "payout_funding_allocations",
+        ["recipient_membership_id"],
+    )
 
     op.create_table(
         "contribution_penalties",
         sa.Column("id", _uuid(), primary_key=True),
-        sa.Column("circle_id", _uuid(), sa.ForeignKey("circles.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("obligation_id", _uuid(), sa.ForeignKey("contribution_obligations.id", ondelete="RESTRICT"), nullable=False),
-        sa.Column("membership_id", _uuid(), sa.ForeignKey("circle_memberships.id", ondelete="RESTRICT"), nullable=False),
+        sa.Column(
+            "circle_id", _uuid(), sa.ForeignKey("circles.id", ondelete="RESTRICT"), nullable=False
+        ),
+        sa.Column(
+            "obligation_id",
+            _uuid(),
+            sa.ForeignKey("contribution_obligations.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
+        sa.Column(
+            "membership_id",
+            _uuid(),
+            sa.ForeignKey("circle_memberships.id", ondelete="RESTRICT"),
+            nullable=False,
+        ),
         sa.Column("penalty_type", sa.String(24), nullable=False),
         sa.Column("amount_minor", sa.BigInteger(), nullable=False),
         sa.Column("status", sa.String(24), nullable=False),
@@ -62,13 +133,23 @@ def upgrade():
         sa.Column("waived_by", _uuid(), nullable=True),
         sa.Column("waived_amount_minor", sa.BigInteger(), nullable=False),
         sa.Column("remaining_amount_minor", sa.BigInteger(), nullable=False),
-        sa.UniqueConstraint("obligation_id", "penalty_type", name="uq_contribution_penalty_obligation_type"),
-        sa.CheckConstraint("amount_minor >= 0", name="ck_contribution_penalties_amount_nonnegative"),
-        sa.CheckConstraint("remaining_amount_minor >= 0", name="ck_contribution_penalties_remaining_nonnegative"),
-        sa.CheckConstraint("waived_amount_minor >= 0", name="ck_contribution_penalties_waived_nonnegative"),
+        sa.UniqueConstraint(
+            "obligation_id", "penalty_type", name="uq_contribution_penalty_obligation_type"
+        ),
+        sa.CheckConstraint(
+            "amount_minor >= 0", name="ck_contribution_penalties_amount_nonnegative"
+        ),
+        sa.CheckConstraint(
+            "remaining_amount_minor >= 0", name="ck_contribution_penalties_remaining_nonnegative"
+        ),
+        sa.CheckConstraint(
+            "waived_amount_minor >= 0", name="ck_contribution_penalties_waived_nonnegative"
+        ),
     )
     op.create_index("ix_contribution_penalties_circle_id", "contribution_penalties", ["circle_id"])
-    op.create_index("ix_contribution_penalties_membership_id", "contribution_penalties", ["membership_id"])
+    op.create_index(
+        "ix_contribution_penalties_membership_id", "contribution_penalties", ["membership_id"]
+    )
 
 
 def downgrade():

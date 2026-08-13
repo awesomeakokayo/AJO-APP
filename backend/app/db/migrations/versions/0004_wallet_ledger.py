@@ -155,9 +155,7 @@ def upgrade() -> None:
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
         sa.Column("posted_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("reversed_at", sa.DateTime(timezone=True), nullable=True),
-        sa.CheckConstraint(
-            "upper(currency) = currency", name="ck_transactions_currency_uppercase"
-        ),
+        sa.CheckConstraint("upper(currency) = currency", name="ck_transactions_currency_uppercase"),
     )
     op.create_index(
         "uq_transactions_idempotency_key",
@@ -213,12 +211,16 @@ def upgrade() -> None:
     op.create_index("ix_ledger_entries_ledger_account_id", "ledger_entries", ["ledger_account_id"])
     op.create_index("ix_ledger_entries_entry_type", "ledger_entries", ["entry_type"])
     op.create_index(
-        "ix_ledger_entries_account_effective", "ledger_entries", ["ledger_account_id", "effective_at"]
+        "ix_ledger_entries_account_effective",
+        "ledger_entries",
+        ["ledger_account_id", "effective_at"],
     )
     op.create_index(
         "ix_ledger_entries_account_type", "ledger_entries", ["ledger_account_id", "entry_type"]
     )
-    op.create_index("ix_ledger_entries_reference", "ledger_entries", ["reference_type", "reference_id"])
+    op.create_index(
+        "ix_ledger_entries_reference", "ledger_entries", ["reference_type", "reference_id"]
+    )
 
     op.create_table(
         "holds",
@@ -308,9 +310,7 @@ def upgrade() -> None:
         sa.Column("failed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("reversed_at", sa.DateTime(timezone=True), nullable=True),
         sa.CheckConstraint("amount > 0", name="ck_settlements_amount_positive"),
-        sa.CheckConstraint(
-            "upper(currency) = currency", name="ck_settlements_currency_uppercase"
-        ),
+        sa.CheckConstraint("upper(currency) = currency", name="ck_settlements_currency_uppercase"),
     )
     op.create_index("ix_settlements_wallet_id", "settlements", ["wallet_id"])
     op.create_index("ix_settlements_wallet_status", "settlements", ["wallet_id", "status"])

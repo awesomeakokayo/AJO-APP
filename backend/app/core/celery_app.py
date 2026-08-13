@@ -13,6 +13,7 @@ celery_app = Celery(
         "app.trust.outbox",
         "app.contributions.tasks",
         "app.risk.tasks",
+        "app.recommendations.tasks",
     ],
 )
 
@@ -60,6 +61,16 @@ celery_app.conf.update(
             "task": "app.risk.tasks.refresh_all_risk_task",
             "schedule": crontab(hour=3, minute=0),
             "options": {"expires": 3600},
+        },
+        "nightly-recommendation-refresh": {
+            "task": "app.recommendations.tasks.refresh_all_recommendations",
+            "schedule": crontab(hour=4, minute=0),
+            "options": {"expires": 3600},
+        },
+        "cleanup-expired-recommendations": {
+            "task": "app.recommendations.tasks.cleanup_expired_task",
+            "schedule": crontab(minute=0, hour="*/6"),
+            "options": {"expires": 1800},
         },
     },
 )

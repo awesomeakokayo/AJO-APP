@@ -37,13 +37,17 @@ def upgrade() -> None:
         sa.Column("id", postgresql.UUID(as_uuid=True), primary_key=True),
         sa.Column("name", sa.String(80), nullable=False),
         sa.Column("description", sa.Text(), nullable=True),
-        sa.Column(
-            "type", sa.Enum("private", "public", name="circle_type"), nullable=False
-        ),
+        sa.Column("type", sa.Enum("private", "public", name="circle_type"), nullable=False),
         sa.Column(
             "status",
             sa.Enum(
-                "draft", "forming", "ready", "active", "completed", "cancelled", "archived",
+                "draft",
+                "forming",
+                "ready",
+                "active",
+                "completed",
+                "cancelled",
+                "archived",
                 name="circle_status",
             ),
             nullable=False,
@@ -105,8 +109,16 @@ def upgrade() -> None:
         sa.Column(
             "status",
             sa.Enum(
-                "invited", "requested", "approved", "pending", "active", "left", "removed",
-                "rejected", "completed", name="circle_member_status",
+                "invited",
+                "requested",
+                "approved",
+                "pending",
+                "active",
+                "left",
+                "removed",
+                "rejected",
+                "completed",
+                name="circle_member_status",
             ),
             nullable=False,
         ),
@@ -124,9 +136,7 @@ def upgrade() -> None:
     op.create_index("ix_circle_memberships_circle_id", "circle_memberships", ["circle_id"])
     op.create_index("ix_circle_memberships_user_id", "circle_memberships", ["user_id"])
     op.create_index("ix_circle_memberships_status", "circle_memberships", ["status"])
-    op.create_index(
-        "ix_membership_status_circle", "circle_memberships", ["circle_id", "status"]
-    )
+    op.create_index("ix_membership_status_circle", "circle_memberships", ["circle_id", "status"])
 
     op.create_table(
         "circle_invitations",
@@ -189,7 +199,11 @@ def upgrade() -> None:
         sa.Column(
             "status",
             sa.Enum(
-                "requested", "approved", "rejected", "waitlisted", "accepted",
+                "requested",
+                "approved",
+                "rejected",
+                "waitlisted",
+                "accepted",
                 name="circle_join_request_status",
             ),
             nullable=False,
@@ -265,7 +279,13 @@ def upgrade() -> None:
         sa.Column("amount", sa.Numeric(18, 2), nullable=False),
         sa.Column(
             "status",
-            sa.Enum("scheduled", "partially_paid", "completed", "skipped", name="contribution_schedule_status"),
+            sa.Enum(
+                "scheduled",
+                "partially_paid",
+                "completed",
+                "skipped",
+                name="contribution_schedule_status",
+            ),
             nullable=False,
         ),
         sa.Column("created_at", sa.DateTime(timezone=True), nullable=False),
@@ -273,9 +293,7 @@ def upgrade() -> None:
         sa.UniqueConstraint("membership_id", "cycle", name="uq_schedule_membership_cycle"),
         sa.CheckConstraint("cycle >= 1", name="ck_schedule_cycle"),
     )
-    op.create_index(
-        "ix_contribution_schedules_circle_id", "contribution_schedules", ["circle_id"]
-    )
+    op.create_index("ix_contribution_schedules_circle_id", "contribution_schedules", ["circle_id"])
     op.create_index(
         "ix_contribution_schedules_membership_id", "contribution_schedules", ["membership_id"]
     )
@@ -352,9 +370,7 @@ def upgrade() -> None:
     op.create_index("ix_circle_audits_actor_user_id", "circle_audits", ["actor_user_id"])
     op.create_index("ix_circle_audits_action", "circle_audits", ["action"])
     op.create_index("ix_circle_audits_correlation_id", "circle_audits", ["correlation_id"])
-    op.create_index(
-        "ix_circle_audits_circle_created", "circle_audits", ["circle_id", "created_at"]
-    )
+    op.create_index("ix_circle_audits_circle_created", "circle_audits", ["circle_id", "created_at"])
 
 
 def downgrade() -> None:

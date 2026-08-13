@@ -50,8 +50,9 @@ async def clean_tables():
                     " circle_settings, circle_rules, circle_invitations,"
                     " circle_join_requests, circle_memberships, circles,"
                     " refresh_tokens, devices, verifications, credentials, trust_profiles,"
-                     " user_roles, roles, users,"
-                     " risk_assessments, risk_policy_versions CASCADE"
+                    " user_roles, roles, users,"
+                    " risk_assessments, risk_policy_versions,"
+                    " recommendation_feedback, recommendations, recommendation_policies CASCADE"
                 )
             )
             await session.commit()
