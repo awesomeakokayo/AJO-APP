@@ -5,6 +5,7 @@ from sqlalchemy import (
     CheckConstraint,
     Column,
     DateTime,
+    Float,
     Enum,
     ForeignKey,
     Integer,
@@ -41,6 +42,9 @@ class User(Base):
     )
     failed_login_attempts = Column(Integer, nullable=False, default=0)
     locked_until = Column(DateTime(timezone=True), nullable=True)
+    # Overall risk score (0-1, higher == riskier). Mirrored from the Risk
+    # Engine (app.risk); other contexts gate on it cheaply. Read-only here.
+    risk_score = Column(Float, nullable=False, default=0.0, server_default="0.0")
     created_at = Column(
         DateTime(timezone=True),
         nullable=False,

@@ -38,6 +38,10 @@ class TrustWeights:
     circle_abandonment: Decimal = Decimal("-1.00")
     valid_dispute: Decimal = Decimal("-1.00")
 
+    # Phase 5 contribution-recovery credit: a missed obligation that is later
+    # paid partially restores reputation. Modest by design; product-tunable.
+    recovered_contribution: Decimal = Decimal("0.10")
+
 
 trust_weights = TrustWeights()
 

@@ -77,6 +77,42 @@ class Settings(BaseSettings):
     storage_secret_key: str = Field(default="")
     storage_endpoint_url: str = Field(default="")
 
+    # --- Payments (Phase 4) -----------------------------------------------
+    # payment_provider_mode: "test" allows the console provider and non-live
+    # adapters; "live" requires real provider credentials and refuses to start
+    # with a console fallback (production safety).
+    payment_provider_mode: str = Field(default="test", pattern="^(test|live)$")
+    payment_intent_ttl_hours: int = 24
+    payment_verify_timeout_seconds: int = 30
+    payment_webhook_rate_limit_per_ip: int = 60
+    payment_rate_limit_window_seconds: int = 60
+
+    paystack_secret_key: str = Field(default="")
+    paystack_public_key: str = Field(default="")
+    paystack_base_url: str = "https://api.paystack.co"
+    paystack_webhook_secret: str = Field(default="")
+
+    monnify_api_key: str = Field(default="")
+    monnify_secret_key: str = Field(default="")
+    monnify_contract_code: str = Field(default="")
+    monnify_base_url: str = "https://api.monnify.com"
+    monnify_webhook_secret: str = Field(default="")
+
+    flutterwave_secret_key: str = Field(default="")
+    flutterwave_public_key: str = Field(default="")
+    flutterwave_base_url: str = "https://api.flutterwave.com/v3"
+    flutterwave_webhook_secret: str = Field(default="")
+
+    bank_transfer_webhook_secret: str = Field(default="")
+    bank_transfer_provider: str = "internal"
+
+    # --- Contributions (Phase 5) -------------------------------------------
+    # Penalty policy is product configuration, deliberately NOT hardcoded.
+    # Values are decimal major units (e.g. "500.00" = ₦500). A value of "0"
+    # disables that penalty type. Both may be tuned without a migration.
+    contribution_penalty_late_amount: str = Field(default="500.00")
+    contribution_penalty_missed_amount: str = Field(default="1000.00")
+
     model_config = {"env_file": ".env", "env_file_encoding": "utf-8", "extra": "ignore"}
 
     @model_validator(mode="after")

@@ -95,4 +95,11 @@ _TRUST_EVENT_TYPES_TO_SUBSCRIBE = [
     "admin.user_suspended.v1",
     "admin.user_reinstated.v1",
     "admin.trust_override.v1",
+    # Phase 5 contribution facts (registry-driven; weights in trust.weights).
+    "contribution.paid_early.v1",
+    "contribution.paid_on_time.v1",
+    "contribution.paid_late.v1",
+    "contribution.missed.v1",
+    "contribution.recovered.v1",
+    "circle.completed.v1",
 ]

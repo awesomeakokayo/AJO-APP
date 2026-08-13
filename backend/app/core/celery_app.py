@@ -11,6 +11,8 @@ celery_app = Celery(
         "app.tasks.providers",
         "app.trust.tasks",
         "app.trust.outbox",
+        "app.contributions.tasks",
+        "app.risk.tasks",
     ],
 )
 
@@ -42,6 +44,21 @@ celery_app.conf.update(
         "nightly-trust-recalculation": {
             "task": "app.trust.tasks.nightly_recalculate_trust_task",
             "schedule": crontab(hour=2, minute=0),
+            "options": {"expires": 3600},
+        },
+        "advance-contribution-deadlines": {
+            "task": "app.contributions.tasks.advance_contribution_deadlines_task",
+            "schedule": 300.0,
+            "options": {"expires": 240},
+        },
+        "advance-contribution-payouts": {
+            "task": "app.contributions.tasks.advance_payouts_task",
+            "schedule": 300.0,
+            "options": {"expires": 240},
+        },
+        "refresh-risk-assessments": {
+            "task": "app.risk.tasks.refresh_all_risk_task",
+            "schedule": crontab(hour=3, minute=0),
             "options": {"expires": 3600},
         },
     },

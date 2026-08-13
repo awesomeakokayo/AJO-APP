@@ -23,6 +23,35 @@ def _fail(message: str) -> None:
     logger.warning(message)
 
 
+def _validate_payment_providers() -> None:
+    """Payments config safety: in managed environments, never fall back to a
+    console provider and never claim a live payment rail without credentials.
+    Fail closed (raise in staging/production) exactly like the other checks.
+    """
+    if settings.payment_provider_mode == "live":
+        missing = []
+        if not settings.paystack_secret_key:
+            missing.append("paystack")
+        if not (settings.monnify_api_key and settings.monnify_secret_key):
+            missing.append("monnify")
+        if not settings.flutterwave_secret_key:
+            missing.append("flutterwave")
+        if missing:
+            _fail(f"payment_provider_mode=live but provider keys missing: {', '.join(missing)}")
+        if settings.app_env not in ("staging", "production"):
+            logger.warning("Startup: payment_provider_mode=live outside staging/production")
+    elif _is_managed_env():
+        logger.warning(
+            "Startup: payment_provider_mode=test in %s; real payments are disabled",
+            settings.app_env,
+        )
+
+    if settings.payment_provider_mode == "test" and not _is_managed_env():
+        logger.info(
+            "Startup: payments running in test mode; console provider allowed for development"
+        )
+
+
 def validate_settings() -> None:
     """Structural validation of settings. Never logs key material."""
 
@@ -61,6 +90,8 @@ def validate_settings() -> None:
 
     if _is_managed_env() and not settings.sentry_dsn:
         logger.warning("Startup: sentry_dsn missing in %s environment", settings.app_env)
+
+    _validate_payment_providers()
 
     if settings.app_env == "production" and settings.debug:
         # The profile validator already forces debug off; belt and braces.

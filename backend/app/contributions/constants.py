@@ -1,0 +1,81 @@
+"""Explicit contribution, cycle, payout and penalty state machines."""
+
+# ------------------------------------------------------------- cycles
+CYCLE_SCHEDULED = "scheduled"
+CYCLE_ACTIVE = "active"
+CYCLE_PAYOUT_IN_PROGRESS = "payout_in_progress"
+CYCLE_COMPLETED = "completed"
+CYCLE_CANCELLED = "cancelled"
+CYCLE_TRANSITIONS = {
+    CYCLE_SCHEDULED: {CYCLE_ACTIVE, CYCLE_CANCELLED},
+    CYCLE_ACTIVE: {CYCLE_PAYOUT_IN_PROGRESS, CYCLE_CANCELLED},
+    CYCLE_PAYOUT_IN_PROGRESS: {CYCLE_COMPLETED, CYCLE_CANCELLED},
+    CYCLE_COMPLETED: set(),
+    CYCLE_CANCELLED: set(),
+}
+
+# ------------------------------------------------------------- obligations
+OBLIGATION_SCHEDULED = "scheduled"
+OBLIGATION_DUE = "due"
+OBLIGATION_GRACE = "grace_period"
+OBLIGATION_LATE = "late"
+OBLIGATION_MISSED = "missed"
+OBLIGATION_PAID = "paid"
+OBLIGATION_CANCELLED = "cancelled"
+OBLIGATION_TRANSITIONS = {
+    OBLIGATION_SCHEDULED: {OBLIGATION_DUE, OBLIGATION_PAID, OBLIGATION_CANCELLED},
+    OBLIGATION_DUE: {OBLIGATION_GRACE, OBLIGATION_LATE, OBLIGATION_PAID, OBLIGATION_CANCELLED},
+    OBLIGATION_GRACE: {OBLIGATION_LATE, OBLIGATION_PAID, OBLIGATION_CANCELLED},
+    OBLIGATION_LATE: {OBLIGATION_MISSED, OBLIGATION_PAID, OBLIGATION_CANCELLED},
+    OBLIGATION_MISSED: {OBLIGATION_PAID, OBLIGATION_CANCELLED},
+    OBLIGATION_PAID: set(),
+    OBLIGATION_CANCELLED: set(),
+}
+
+# ------------------------------------------------------------- payouts
+PAYOUT_SCHEDULED = "scheduled"
+PAYOUT_BLOCKED = "blocked"  # funding condition unmet; retry-safe
+PAYOUT_ELIGIBLE = "eligible"  # full funding satisfied, ready to transfer
+PAYOUT_FUNDING = "funding"  # transfers in flight
+PAYOUT_PARTIALLY_EXECUTED = "partially_executed"  # some allocations done, some pending
+PAYOUT_READY_FOR_COMPLETION = "ready_for_completion"  # all allocations confirmed
+PAYOUT_COMPLETED = "completed"
+PAYOUT_FAILED = "failed"
+
+PAYOUT_TRANSITIONS = {
+    PAYOUT_SCHEDULED: {PAYOUT_ELIGIBLE, PAYOUT_BLOCKED},
+    PAYOUT_BLOCKED: {PAYOUT_ELIGIBLE},
+    PAYOUT_ELIGIBLE: {PAYOUT_FUNDING, PAYOUT_BLOCKED},
+    PAYOUT_FUNDING: {PAYOUT_PARTIALLY_EXECUTED, PAYOUT_READY_FOR_COMPLETION, PAYOUT_FAILED},
+    PAYOUT_PARTIALLY_EXECUTED: {PAYOUT_FUNDING, PAYOUT_READY_FOR_COMPLETION, PAYOUT_FAILED},
+    PAYOUT_READY_FOR_COMPLETION: {PAYOUT_COMPLETED},
+    PAYOUT_COMPLETED: set(),
+    PAYOUT_FAILED: {PAYOUT_FUNDING},  # retry of unresolved allocations only
+}
+
+PAYOUT_ACTIVE_STATUSES = (
+    PAYOUT_SCHEDULED,
+    PAYOUT_BLOCKED,
+    PAYOUT_ELIGIBLE,
+    PAYOUT_FUNDING,
+    PAYOUT_PARTIALLY_EXECUTED,
+)
+
+# ------------------------------------------------------------- funding allocations
+ALLOCATION_PENDING = "pending"
+ALLOCATION_SUCCEEDED = "succeeded"
+ALLOCATION_FAILED = "failed"
+ALLOCATION_STATUSES = (ALLOCATION_PENDING, ALLOCATION_SUCCEEDED, ALLOCATION_FAILED)
+
+# ------------------------------------------------------------- penalties
+PENALTY_LATE = "late"
+PENALTY_MISSED = "missed"
+PENALTY_TYPES = (PENALTY_LATE, PENALTY_MISSED)
+
+PENALTY_APPLIED = "applied"
+PENALTY_WAIVED = "waived"
+PENALTY_PARTIALLY_WAIVED = "partially_waived"
+PENALTY_STATUSES = (PENALTY_APPLIED, PENALTY_WAIVED, PENALTY_PARTIALLY_WAIVED)
+
+DEFAULT_TIMEZONE = "Africa/Lagos"
+DEFAULT_GRACE_HOURS = 24

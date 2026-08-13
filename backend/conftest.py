@@ -39,11 +39,19 @@ async def clean_tables():
                     "TRUNCATE outbox_events, security_events, trust_events, audit_logs,"
                     " wallet_audits, settlements, holds, ledger_entries,"
                     " transactions, ledger_accounts, wallets,"
+                    " payment_audits, payment_reconciliations, refunds,"
+                    " webhook_events, provider_transactions, payment_methods,"
+                    " payment_attempts, payment_intents,"
+                    " contribution_penalties, contribution_audits,"
+                    " processed_contribution_events, payout_funding_allocations,"
+                    " payout_obligations, contribution_payment_allocations,"
+                    " contribution_obligations, contribution_cycles, contribution_plans,"
                     " contribution_schedules, circle_activities, circle_audits,"
                     " circle_settings, circle_rules, circle_invitations,"
                     " circle_join_requests, circle_memberships, circles,"
                     " refresh_tokens, devices, verifications, credentials, trust_profiles,"
-                    " user_roles, roles, users CASCADE"
+                     " user_roles, roles, users,"
+                     " risk_assessments, risk_policy_versions CASCADE"
                 )
             )
             await session.commit()

@@ -45,6 +45,12 @@ class RateLimiter:
                 settings.rate_limit_otp_per_ip,
                 settings.rate_limit_window_seconds,
             )
+        elif endpoint == "payment_webhook":
+            await self.check(
+                f"ratelimit:ip:{ip}:{endpoint}",
+                settings.payment_webhook_rate_limit_per_ip,
+                settings.payment_rate_limit_window_seconds,
+            )
 
     async def check_account(self, account_id: str, endpoint: str) -> None:
         if endpoint in ("login",):

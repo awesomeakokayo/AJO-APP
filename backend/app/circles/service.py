@@ -1010,3 +1010,64 @@ async def mark_membership_payout_received(
         reason=f"payout scheduled (amount={amount})",
     )
     return membership
+
+
+async def mark_membership_contributed(
+    db: AsyncSession, circle_id: UUID, membership: CircleMembership
+) -> CircleMembership:
+    """Book one contributed cycle when a contribution payment confirms."""
+    membership.contributed_cycles += 1
+    await repo.record_audit(
+        db,
+        circle_id=circle_id,
+        actor_user_id=None,
+        action="contribution.paid",
+        entity_type="membership",
+        entity_id=membership.id,
+        reason="contributor funded their contribution",
+    )
+    return membership
+
+
+async def complete_circle_automatically(db: AsyncSession, circle: Circle) -> Circle:
+    """Active -> completed, driven by the Contribution Engine at the final cycle.
+
+    Same finalization as complete_circle but system-actored: no organizer
+    request is required because completion is an ordinary outcome of all
+    contribution cycles concluding, not an operator decision.
+    """
+    if circle.status != CIRCLE_STATUS_ACTIVE:
+        return circle
+    memberships = await repo.get_contributing_memberships(db, circle.id)
+    for member in memberships:
+        member.status = repo.finalize_membership_status(member)
+
+    circle.completed_at = _utcnow()
+    _transition(circle, CIRCLE_STATUS_COMPLETED)
+    await db.flush()
+
+    await repo.record_audit(
+        db,
+        circle_id=circle.id,
+        actor_user_id=None,
+        action=circle_events.EVENT_CIRCLE_COMPLETED,
+        entity_type="circle",
+        entity_id=circle.id,
+        reason="All contribution cycles completed",
+    )
+    await repo.create_activity(
+        db,
+        circle_id=circle.id,
+        actor_user_id=None,
+        activity_type="circle.completed",
+        message="Circle completed",
+    )
+    await circle_events.publish_circle_event(
+        db,
+        circle_events.EVENT_CIRCLE_COMPLETED,
+        user_id=circle.organizer_id,
+        actor="system",
+        reason="All contribution cycles completed",
+        payload={"circle_id": str(circle.id)},
+    )
+    return circle
