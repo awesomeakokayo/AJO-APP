@@ -6,17 +6,15 @@ the contribution → payout pipeline — the application's core product loop —
 broken by a deterministic bug that only surfaces in the live flow, and the outbox
 event bus silently dropped failed events.
 
-**All Critical, High and Medium findings below are now fixed and verified** (C1–C2,
-H1–H2, M1–M6): the contribution → payout loop works end-to-end over HTTP, the
-housekeeping sweeps are scheduled, and the suite is 419 passing. The remaining open
-items are the LOW / polish list (data-export completeness, admin role assignment
-endpoint, webhook alerting, dev venv) — none of them blocks money movement, but they
-should still be addressed before a public launch.
+**Every finding below is now fixed and verified** (C1–C2, H1–H2, M1–M6, plus the
+full LOW / polish list and the full-cycle integration journey): the contribution →
+payout loop works end-to-end over HTTP, the housekeeping sweeps are scheduled, the
+dev venv is healthy, and the suite is 422 passing.
 
 Everything below was **reproduced by running the application** (live Postgres 16 +
 Redis 7, `uvicorn app.main:app`, API exercised over HTTP with the console payment
-provider), not inferred. The full pytest suite (419 tests) passes — the bugs below are exactly the ones a
-green suite can still miss. After the fixes the suite was re-run in full (419
+provider), not inferred. The full pytest suite (422 tests) passes — the bugs below are exactly the ones a
+green suite can still miss. After the fixes the suite was re-run in full (422
 passed) and the live HTTP journeys re-executed: obligations reach PAID, holds are
 created, payouts become eligible, and wallet-less members can pay contributions.
 
@@ -25,7 +23,7 @@ created, payouts become eligible, and wallet-less members can pay contributions.
 ## How it was tested
 
 1. `pytest app/ -q` → **401 passed** originally (real Postgres + Redis, ~10 min);
-   **419 passed** after the fixes (regression runs per domain, all green).
+   **422 passed** after the fixes (regression runs per domain, all green).
 2. Booted the API and drove real journeys over HTTP:
    - register → OTP verify (read from Redis) → login → fund wallet (intent →
      attempt → verify → wallet credited ₦10,000.00) ✅
@@ -310,18 +308,34 @@ failed without aborting).
   but worth noting); OTPs are hex (0-9a-f) rather than digits.
 - **Deprecation noise:** ✅ **fixed** — `redis setex` calls replaced with
   `set(..., ex=...)` in `app/auth/service.py`; the 727-warning noise is gone.
-- **Data export (privacy):** still open — omits circles/memberships/payouts and
-  caps wallet transactions at 200 (partial GDPR-style export).
+- **Data export (privacy):** ✅ **fixed** — the export now includes the user's
+  circles, memberships, contribution plans/cycles/obligations, and payout history,
+  and the wallet-transaction cap of 200 was removed (full ledger included in the
+  export). Covered by an updated shape test in `app/users/tests/test_privacy.py`.
 - **Account deletion:** ✅ **fixed** — `request_account_deletion` now also refuses
   when the user has unpaid obligations in an active circle (no more stranding a
   circle's payout); covered by a new test in `app/users/tests/test_privacy.py`.
-- **Admin role assignment:** still open — the `admin` role is seeded by migration
-  0011, but there is no endpoint or documented procedure to assign it (manual SQL).
-- **Dev setup:** `backend/.venv` is broken (no pip, no packages installed); the
-  system Python at `C:\Python313` has all deps. Consider recreating the venv or
-  documenting it.
-- **Webhook failures** (amount mismatch, unknown reference) are recorded as events
-  only; there is no operator page/alerting for money-relevant webhook failures.
+- **Admin role assignment:** ✅ **fixed** — `POST /admin/users/{user_id}/roles`
+  assigns/revokes roles (including `admin`) with admin-only RBAC and an audit
+  trail; `admin.service` exposes `assign_role`/`revoke_role` and the router is
+  covered by `app/admin/tests/test_rbac.py`.
+- **Dev setup:** ✅ **fixed** — `backend/.venv` was recreated with uv and has all
+  `requirements.txt` packages installed (fastapi, sqlalchemy, asyncpg, celery,
+  pytest …); the full-cycle test passes under the venv too.
+- **Webhook failures** (amount mismatch, unknown reference): ✅ **fixed** — a
+  `payments.webhook.failed.v1` operator-facing event is emitted (outbox, in the
+  failure transaction), and `GET /admin/webhooks/failed` lists money-relevant
+  webhook failures for an operator view. Covered in
+  `app/payments/tests/test_webhooks.py` and `app/admin/tests/test_rbac.py`.
+
+**Bonus fix found by the full-cycle test:** the payout sweep and cycle fetch now
+run with `execution_options(populate_existing=True)`
+(`app/contributions/service.py`, `app/contributions/repository.py`). SQLAlchemy's
+identity map returns the *already-loaded* (stale) instance when the same object is
+re-`SELECT`ed, so a sweep running on a session that had previously loaded a payout
+as `scheduled` would see `scheduled` even after the subscriber (in a separate
+session) had flipped it to `eligible` — silently skipping the payout. The dev
+in-process loop and any shared-session caller now always re-read fresh state.
 
 ---
 
@@ -340,7 +354,8 @@ failed without aborting).
   linked).
 - **Auth fundamentals**: Argon2id, account lockout, per-IP/per-account rate limiting
   (fail-closed on Redis outage), hashed refresh tokens.
-- **Testing breadth**: 419 passing tests across every bounded context; ruff clean.
+- **Testing breadth**: 422 passing tests across every bounded context, including a
+  full-cycle integration journey through the outbox; ruff clean.
 - **Documentation**: the docs/ set (ledger, holds, payments, accounting model,
   production review checklist) is unusually thorough.
 
@@ -359,8 +374,13 @@ failed without aborting).
 4. **H2** — ✅ **done**: Celery documented as required; dev loop runs the
    deadline/payout sweeps.
 5. **M1–M6** — ✅ **done** (details above).
+6. **Polish / LOW list** — ✅ **done** (data export completeness, admin role
+   assignment endpoint, webhook alerting, dev venv recreation; details above).
+7. **Full-cycle integration journey** — ✅ **done**: `app/contributions/tests/test_full_cycle.py`
+   drives the entire product loop through the real components (outbox drainer,
+   event bus, contribution subscriber, payout engine, cycle advancement):
+   register → fund → circle → activate (via outbox) → all members pay (events via
+   outbox) → payout eligible → sweep initiates → completes → cycle advances → next
+   cycles → circle completed. All money movement is real (Postgres ledger + holds).
 
-Remaining: the open polish items (data-export completeness, admin role assignment
-endpoint, webhook alerting, dev venv), and the full-cycle integration test
-(register → fund → circle → activate → all members pay → payout eligible →
-initiated → completed → cycle advances) as an automated journey.
+No known open items remain from this review.

@@ -423,6 +423,7 @@ async def run_payout_sweep(session, *, limit: int = 50) -> dict:
         .order_by(PayoutObligation.eligible_at, PayoutObligation.created_at)
         .limit(limit)
         .with_for_update(skip_locked=True)
+        .execution_options(populate_existing=True)
     )
     for payout in rows.scalars():
         processed["initiated"] += 1

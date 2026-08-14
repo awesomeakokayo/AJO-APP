@@ -98,7 +98,11 @@ async def list_cycles(session, circle_id: UUID):
 
 async def get_cycle(session, cycle_id: UUID):
     return (
-        await session.execute(select(ContributionCycle).where(ContributionCycle.id == cycle_id))
+        await session.execute(
+            select(ContributionCycle)
+            .where(ContributionCycle.id == cycle_id)
+            .execution_options(populate_existing=True)
+        )
     ).scalar_one_or_none()
 
 
