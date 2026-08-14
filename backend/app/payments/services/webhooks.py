@@ -261,6 +261,15 @@ async def _process_once(
             correlation_id=correlation_id,
             details=f"provider {amount_minor} != intent {intent.amount_minor}",
         )
+        await _publish_webhook_failure(
+            session,
+            event=event,
+            error_code="provider_amount_mismatch",
+            intent_id=intent.id,
+            user_id=intent.user_id,
+            reference=intent.reference,
+            correlation_id=correlation_id,
+        )
         return
 
     if attempt.status == ATTEMPT_SUCCEEDED:
@@ -363,6 +372,21 @@ async def _finalize_webhook(
     if error_code:
         fresh.error_code = error_code
     fresh.processed_at = _utcnow()
+    # Operator alerting: money-relevant outcomes (failed, or skipped because
+    # the reference could not be resolved) emit a payment.webhook_failed.v1
+    # event in the same transaction so an ops channel can subscribe/alert.
+    if target == WEBHOOK_FAILED or (
+        target == WEBHOOK_SKIPPED and error_code in _ALERT_SKIP_CODES
+    ):
+        await _publish_webhook_failure(
+            session,
+            event=fresh,
+            error_code=error_code or "unknown",
+            intent_id=intent_id,
+            user_id=user_id,
+            reference=reference,
+            correlation_id=correlation_id,
+        )
     if target == WEBHOOK_PROCESSED:
         await repository.record_payment_audit(
             session,
@@ -374,6 +398,45 @@ async def _finalize_webhook(
             correlation_id=correlation_id,
             details=f"intended_for={reference}",
         )
+
+
+# Skips that are money-relevant (the webhook named an intent/attempt the
+# system cannot resolve); benign skips like already_succeeded are excluded.
+_ALERT_SKIP_CODES = ("unknown_reference", "unknown_attempt", "missing_provider_reference")
+
+
+async def _publish_webhook_failure(
+    session: AsyncSession,
+    *,
+    event: WebhookEvent,
+    error_code: str,
+    intent_id: uuid.UUID | None = None,
+    user_id: uuid.UUID | None = None,
+    reference: str | None = None,
+    correlation_id: str | None = None,
+) -> None:
+    """Emit the operator-facing alert event for a money-relevant webhook outcome.
+
+    Emitted through the outbox in the same transaction as the failure record,
+    so an operator consumer (email/Slack/ops page) can subscribe to
+    payment.webhook_failed.v1 instead of only discovering failures in the DB.
+    """
+    await payment_events.publish_payment_event(
+        session,
+        payment_events.EVENT_WEBHOOK_FAILED,
+        user_id=user_id,
+        source="payments",
+        reason=f"webhook {error_code}",
+        correlation_id=correlation_id,
+        payload={
+            "webhook_event_id": str(event.id),
+            "provider": event.provider,
+            "event_type": event.event_type,
+            "payment_reference": event.payment_reference or reference,
+            "error_code": error_code,
+            "processing_status": event.processing_status,
+        },
+    )
 
 
 def _transition_webhook(event: WebhookEvent, target: str) -> None:

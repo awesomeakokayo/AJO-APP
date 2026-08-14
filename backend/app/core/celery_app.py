@@ -14,6 +14,8 @@ celery_app = Celery(
         "app.contributions.tasks",
         "app.risk.tasks",
         "app.recommendations.tasks",
+        "app.payments.tasks",
+        "app.wallet.tasks",
     ],
 )
 
@@ -70,6 +72,39 @@ celery_app.conf.update(
         "cleanup-expired-recommendations": {
             "task": "app.recommendations.tasks.cleanup_expired_task",
             "schedule": crontab(minute=0, hour="*/6"),
+            "options": {"expires": 1800},
+        },
+        # Payment housekeeping: intent TTL expiry, pending-webhook reprocessing
+        # (crash recovery), stale-hold expiry, and the provider-day
+        # reconciliation sweep. Previously defined but never scheduled, which
+        # left intents unexpired, webhooks stuck pending and holds on blocked
+        # payouts encumbered forever.
+        "expire-payment-intents": {
+            "task": "app.payments.tasks.expire_due_payment_intents_task",
+            "schedule": 900.0,
+            "options": {"expires": 600},
+        },
+        "process-pending-webhooks": {
+            "task": "app.payments.tasks.process_pending_webhooks_task",
+            "schedule": 300.0,
+            "options": {"expires": 240},
+        },
+        "payment-reconciliation": {
+            "task": "app.payments.tasks.run_payment_reconciliation_task",
+            "schedule": crontab(hour=1, minute=0),
+            "options": {"expires": 3600},
+        },
+        "expire-stale-holds": {
+            "task": "app.wallet.tasks.expire_stale_holds_task",
+            "schedule": 300.0,
+            "options": {"expires": 240},
+        },
+        # Self-healing for contributions paid by the provider but never
+        # recorded (M6): re-applies succeeded intents whose obligations are
+        # still unpaid.
+        "reconcile-paid-contributions": {
+            "task": "app.contributions.tasks.reconcile_paid_contributions_task",
+            "schedule": 3600.0,
             "options": {"expires": 1800},
         },
     },

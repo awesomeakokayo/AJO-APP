@@ -1,10 +1,13 @@
 """Pydantic schemas for the circles API."""
 
 from datetime import datetime
+from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, Field
+
+_MAX_CONTRIBUTION = Decimal("1000000")
 
 
 # ------------------------------------------------------------------ requests
@@ -16,7 +19,9 @@ class CircleCreateRequest(BaseModel):
     name: str = Field(..., min_length=2, max_length=80)
     description: str | None = Field(default=None, max_length=2000)
     circle_type: str = "private"
-    contribution_amount: float = Field(..., gt=0, le=1_000_000)
+    # Decimal at the schema boundary: money never rides a float into the
+    # domain (M1). Up to 2 decimal places, matching Numeric(18,2).
+    contribution_amount: Decimal = Field(..., gt=0, le=_MAX_CONTRIBUTION, decimal_places=2)
     frequency: str = "monthly"
     min_members: int | None = Field(default=None, ge=2, le=100)
     max_members: int | None = Field(default=None, ge=3, le=500)
@@ -31,7 +36,9 @@ class CircleEditRequest(BaseModel):
     name: str | None = Field(default=None, min_length=2, max_length=80)
     description: str | None = Field(default=None, max_length=2000)
     max_members: int | None = Field(default=None, ge=3, le=500)
-    contribution_amount: float | None = Field(default=None, gt=0, le=1_000_000)
+    contribution_amount: Decimal | None = Field(
+        default=None, gt=0, le=_MAX_CONTRIBUTION, decimal_places=2
+    )
 
 
 class CircleSettingsUpdateRequest(BaseModel):
@@ -74,7 +81,7 @@ class CircleResponse(BaseModel):
     status: str
     organizer_id: UUID
     currency: str
-    contribution_amount: float
+    contribution_amount: Decimal
     frequency: str
     min_members: int
     max_members: int
@@ -133,7 +140,7 @@ class RulesResponse(BaseModel):
     id: UUID
     circle_id: UUID
     version: int
-    contribution_amount: float
+    contribution_amount: Decimal
     frequency: str
     payout_order: str
     payout_after_cycles: int
@@ -149,7 +156,7 @@ class ScheduleResponse(BaseModel):
     membership_id: UUID
     cycle: int
     due_date: datetime
-    amount: float
+    amount: Decimal
     status: str
 
 

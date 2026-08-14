@@ -40,10 +40,15 @@ async def _payment_succeeded(event):
             )
             await session.commit()
         except Exception:
+            # Roll back this session, then RE-RAISE: the outbox drainer records
+            # the failure (attempts/last_error) and retries the event instead
+            # of marking it processed and losing it.
             await session.rollback()
             logger.exception(
-                "Contribution payment event failed", extra={"event_id": event.event_id}
+                "Contribution payment event failed; will be retried by the outbox",
+                extra={"event_id": event.event_id},
             )
+            raise
 
 
 def register_contribution_subscribers():

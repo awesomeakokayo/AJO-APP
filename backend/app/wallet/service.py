@@ -1045,11 +1045,22 @@ async def reverse_transaction(
     )
     amount_kobo = reversal_legs[0].amount if reversal_legs else 0
 
-    for wallet_id in touched_wallets:
+    # Direction is per wallet: a reversal credits the account that was
+    # originally debited and debits the account that was originally credited.
+    # A single global 'credited' flag applied to every touched wallet lies
+    # about the sender of a user-to-user transfer (M3).
+    legs_by_wallet: dict[UUID, list[LedgerEntry]] = {}
+    for leg in reversal_legs:
+        account = await session.get(_LA, leg.ledger_account_id)
+        if account is not None and account.wallet_id is not None:
+            legs_by_wallet.setdefault(account.wallet_id, []).append(leg)
+
+    for wallet_id, legs in legs_by_wallet.items():
         wallet = await get_wallet(session, wallet_id)
         if wallet is None:
             continue
-        credited = any(leg.entry_type == "credit" for leg in reversal_legs)
+        credited = any(leg.entry_type == "credit" for leg in legs)
+        wallet_amount = sum(leg.amount for leg in legs)
         await wallet_events.publish_wallet_event(
             session,
             wallet_events.EVENT_WALLET_CREDITED if credited else wallet_events.EVENT_WALLET_DEBITED,
@@ -1059,7 +1070,7 @@ async def reverse_transaction(
             payload={
                 "transaction_id": str(reversal.id),
                 "reverses": str(transaction_id),
-                "amount_kobo": amount_kobo,
+                "amount_kobo": wallet_amount,
                 "currency": txn.currency,
             },
         )

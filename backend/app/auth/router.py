@@ -150,10 +150,14 @@ async def change_pin_endpoint(
 async def pin_reset_request_endpoint(
     body: ResetPinRequest,
     request: Request,
+    session: AsyncSession = Depends(get_session),
 ):
     ip = request.client.host if request.client else "unknown"
     await rate_limiter.check_ip(ip, "pin_reset")
-    await request_pin_reset(body.identifier)
+    # Per-identifier rate limit so a single address cannot be OTP-bombed
+    # (M5); the service itself only dispatches to real, non-banned accounts.
+    await rate_limiter.check_account(body.identifier, "pin_reset")
+    await request_pin_reset(body.identifier, session)
     return {"message": "If the account exists, an OTP has been sent"}
 
 

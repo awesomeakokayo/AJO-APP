@@ -279,11 +279,20 @@ uvicorn app.main:app --reload
 open http://localhost:8000/docs
 ```
 
-### Celery Worker (for background tasks)
+### Celery Worker + Beat (REQUIRED in staging/production)
+
+Celery is required infrastructure: contribution deadlines, payout execution,
+payment intent expiry, pending-webhook reprocessing, stale-hold release and
+reconciliation all run under beat. Without worker + beat, obligations never
+become due and payouts never execute.
 
 ```bash
 celery -A app.core.celery_app worker --loglevel=info --concurrency=2
+celery -A app.core.celery_app beat --loglevel=info
 ```
+
+In development the API process runs the outbox drainer and the deadline/payout
+sweeps in-process, so no worker is needed locally.
 
 ### Testing
 

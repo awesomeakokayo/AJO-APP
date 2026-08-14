@@ -1,9 +1,10 @@
 """Reversals: compensating transactions preserve the original ledger history."""
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.trust.models import OutboxEvent
 from app.wallet.balances import wallet_balance
 from app.wallet.constants import ENTRY_CREDIT, ENTRY_DEBIT
 from app.wallet.exceptions import TransactionAlreadyReversed
@@ -13,6 +14,7 @@ from app.wallet.service import (
     credit_wallet,
     debit_wallet,
     reverse_transaction,
+    transfer_wallet,
 )
 
 
@@ -75,3 +77,41 @@ async def test_reversal_requires_reason_and_original_is_immutable(
     original = await session.get(Transaction, txn.id)
     assert original.description == description_before
     assert original.id == txn.id
+
+
+async def test_reverse_transfer_emits_per_wallet_direction(session: AsyncSession, wallet_pair):
+    """M3: a reversed user-to-user transfer must emit wallet.credited for the
+    sender (funds returned) and wallet.debited for the recipient — never one
+    global direction applied to every touched wallet."""
+    source, dest = wallet_pair["source"], wallet_pair["dest"]
+    await create_wallet(session, source.id)
+    await create_wallet(session, dest.id)
+    await credit_wallet(session, user_id=source.id, amount_kobo=100_000)
+    txn, _ = await transfer_wallet(
+        session, from_user_id=source.id, to_user_id=dest.id, amount_kobo=30_000
+    )
+    await session.flush()
+
+    # Drop setup noise; only the reversal's events may remain.
+    await session.execute(delete(OutboxEvent))
+    await session.flush()
+
+    await reverse_transaction(session, txn.id, reason="erroneous transfer")
+    await session.flush()
+
+    rows = (
+        await session.execute(
+            select(OutboxEvent).where(
+                OutboxEvent.event_type.in_(("wallet.credited.v1", "wallet.debited.v1"))
+            )
+        )
+    ).scalars().all()
+    by_type = {row.event_type: row for row in rows}
+
+    # The sender gets the money back (credit); the recipient loses it (debit).
+    assert by_type["wallet.credited.v1"].user_id == source.id
+    assert by_type["wallet.debited.v1"].user_id == dest.id
+
+    credited = by_type["wallet.credited.v1"]
+    assert credited.payload.get("amount_kobo") == 30_000
+    assert credited.payload.get("reverses") == str(txn.id)

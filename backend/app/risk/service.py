@@ -321,6 +321,7 @@ async def assess_user_risk(user_id: UUID, session: AsyncSession) -> RiskAssessme
     and only security history shifts the score.
     """
     user_id = UUID(str(user_id))
+    previous_overall = await _read_overall_score(session, user_id)
     policy = await get_active_policy(session)
     if policy is None:
         policy = await _seed_default_policy(session)
@@ -388,6 +389,28 @@ async def assess_user_risk(user_id: UUID, session: AsyncSession) -> RiskAssessme
     )
 
     await set_user_risk_score(session, user_id, float(overall.score))
+
+    # Notify consumers (recommendations invalidation) only when the overall
+    # assessment actually moved, so the nightly batch does not flood the
+    # bus with no-op events (M4: subscribed but never produced).
+    new_overall = Decimal(str(overall.score))
+    if previous_overall != new_overall:
+        from app.shared.events import DomainEvent
+        from app.trust.outbox import enqueue
+
+        await enqueue(
+            session,
+            DomainEvent.build(
+                type="risk.assessment_updated",
+                actor="risk",
+                source="risk_engine",
+                reason="risk assessment updated",
+                payload={"risk_level": str(_level_from_risk(new_overall))},
+                user_id=str(user_id),
+                version=1,
+            ),
+        )
+
     await session.flush()
     return overall_row
 

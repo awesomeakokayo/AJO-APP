@@ -105,17 +105,19 @@ def subscribe(event_type: str, callback: EventCallback) -> None:
 async def publish(event: DomainEvent) -> None:
     """Dispatch an event to subscribers.
 
-    Failure isolation: one subscriber crashing never affects others.
-    Subscribers are responsible for logging their own failures.
+    Every subscriber still runs even if another fails (failure isolation), but
+    any failure is re-raised after the pass so the caller — the outbox drainer
+    — can record it and retry delivery instead of silently dropping the event.
+    Subscribers remain responsible for logging their own failures.
     """
-    callbacks = _subscribers.get(event.type, [])
-    for cb in callbacks:
+    failures: list[Exception] = []
+    for cb in _subscribers.get(event.type, []):
         try:
             await cb(event)
-        except Exception:
-            # Contract: subscribers must log; the bus swallows to protect the
-            # publishing thread.
-            pass
+        except Exception as exc:  # noqa: BLE001 - isolation: run everyone
+            failures.append(exc)
+    if failures:
+        raise failures[0]
 
 
 def count_subscribers() -> int:

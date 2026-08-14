@@ -110,6 +110,37 @@ async def recalculate_trust(
             snapshot.overall_trust_index,
         )
 
+    # Notify consumers (recommendations invalidation) that the trust profile
+    # moved. Emitted through the outbox in the SAME transaction as the
+    # snapshot write, so the event can never be lost (M4: these events were
+    # subscribed to but never produced).
+    from app.shared.events import DomainEvent
+    from app.trust.outbox import enqueue
+
+    await enqueue(
+        session,
+        DomainEvent.build(
+            type="trust.score_changed",
+            actor="trust",
+            source="trust_engine",
+            reason="trust snapshot recalculated",
+            user_id=str(user_id),
+            version=1,
+        ),
+    )
+    if old_level != snapshot.trust_level:
+        await enqueue(
+            session,
+            DomainEvent.build(
+                type="trust.level_changed",
+                actor="trust",
+                source="trust_engine",
+                reason=f"trust level changed {old_level} -> {snapshot.trust_level}",
+                user_id=str(user_id),
+                version=1,
+            ),
+        )
+
     await session.flush()
     return snapshot.trust_level
 

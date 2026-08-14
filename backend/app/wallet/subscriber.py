@@ -16,7 +16,7 @@ from app.wallet.events import ALL_WALLET_EVENTS, event_type_with_version
 logger = get_logger(__name__)
 
 
-def _log_only(event: DomainEvent) -> None:
+async def _log_only(event: DomainEvent) -> None:
     """Observability hook: never mutates state."""
     logger.info(
         "Wallet event observed: %s (user=%s correlation=%s)",

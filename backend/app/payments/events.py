@@ -30,6 +30,7 @@ EVENT_REFUND_REQUESTED = "payment.refund_requested"
 EVENT_REFUNDED = "payment.refunded"
 EVENT_REVERSED = "payment.reversed"
 EVENT_WEBHOOK_RECEIVED = "payment.webhook_received"
+EVENT_WEBHOOK_FAILED = "payment.webhook_failed"
 EVENT_RECONCILIATION_MISMATCH = "payment.reconciliation_mismatch"
 
 VERSION_SUFFIX = ".v1"
@@ -46,6 +47,7 @@ ALL_PAYMENT_EVENTS: tuple[str, ...] = (
     EVENT_REFUNDED,
     EVENT_REVERSED,
     EVENT_WEBHOOK_RECEIVED,
+    EVENT_WEBHOOK_FAILED,
     EVENT_RECONCILIATION_MISMATCH,
 )
 

@@ -25,6 +25,7 @@ from app.users.router import router as users_router
 logger = get_logger(__name__)
 
 _drain_task: asyncio.Task | None = None
+_lifecycle_task: asyncio.Task | None = None
 
 
 @asynccontextmanager
@@ -56,18 +57,23 @@ async def lifespan(app: FastAPI):
     )
 
     # Non-production: run the outbox drainer in-process so recalculation works
-    # without a Celery worker (production uses the Celery beat drainer).
-    global _drain_task
+    # without a Celery worker (production uses the Celery beat drainer), and
+    # advance contribution deadlines/payouts so the full lifecycle works
+    # locally without worker+beat. Celery is REQUIRED infrastructure in
+    # staging/production; these dev loops are a convenience only.
+    global _drain_task, _lifecycle_task
     if settings.app_env not in ("staging", "production"):
         _drain_task = asyncio.create_task(_run_drain_loop())
+        _lifecycle_task = asyncio.create_task(_run_dev_lifecycle_loop())
 
     yield
-    if _drain_task is not None:
-        _drain_task.cancel()
-        try:
-            await _drain_task
-        except (asyncio.CancelledError, Exception):
-            pass
+    for task in (_drain_task, _lifecycle_task):
+        if task is not None:
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
     await close_redis()
 
 
@@ -78,6 +84,32 @@ async def _run_drain_loop():
         await drain_loop()
     except asyncio.CancelledError:
         pass
+
+
+async def _run_dev_lifecycle_loop(interval_seconds: float = 60.0) -> None:
+    """Development-only stand-in for the contribution beat entries.
+
+    Mirrors what advance_contribution_deadlines_task and advance_payouts_task
+    do under Celery beat, so local testing of the full lifecycle (obligations
+    become due/late, payouts execute, cycles advance) needs no worker.
+    """
+    from app.contributions.service import advance_due_states, run_payout_sweep
+    from app.db.base import async_session_factory
+
+    logger.info(
+        "Dev lifecycle sweep started (deadlines + payouts every %.0fs)", interval_seconds
+    )
+    while True:
+        try:
+            async with async_session_factory() as session:
+                await advance_due_states(session)
+                await run_payout_sweep(session)
+                await session.commit()
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Dev lifecycle sweep failed")
+        await asyncio.sleep(interval_seconds)
 
 
 def create_app() -> FastAPI:

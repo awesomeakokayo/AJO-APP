@@ -73,16 +73,6 @@ async def _on_circle_event(event: DomainEvent) -> None:
             pass
 
 
-async def _on_organizer_quality_updated(event: DomainEvent) -> None:
-    """Organizer quality changed → invalidate all circles by that organizer."""
-    payload = event.payload or {}
-    organizer_id = payload.get("organizer_id")
-    if organizer_id:
-        # In real impl, fetch all circles by organizer and invalidate each
-        logger.debug("Organizer %s quality updated - invalidating their circles", organizer_id)
-        # This would iterate circles by organizer and call invalidate_circle_recommendations
-
-
 # --- Registration -------------------------------------------------------------
 
 
@@ -108,17 +98,17 @@ def register_recommendation_subscribers() -> None:
     subscribe("payout.failed.v1", _on_contribution_event)
     subscribe("contribution.cycle_completed.v1", _on_contribution_event)
 
-    # Circle events
+    # Circle events. NOTE: circle.capacity_changed.v1 and
+    # organizer.quality_updated.v1 were previously subscribed but NO producer
+    # ever emitted them (M4); organizer-quality movement now arrives as
+    # risk.assessment_updated.v1, and capacity changes are not a
+    # recommendation signal, so both dead subscriptions were removed.
     subscribe("circle.activated.v1", _on_circle_event)
     subscribe("circle.completed.v1", _on_circle_event)
     subscribe("circle.cancelled.v1", _on_circle_event)
-    subscribe("circle.capacity_changed.v1", _on_circle_event)
     subscribe("member.joined.v1", _on_circle_event)
     subscribe("member.removed.v1", _on_circle_event)
     subscribe("join.approved.v1", _on_circle_event)
     subscribe("join.rejected.v1", _on_circle_event)
-
-    # Organizer quality (Phase 6 event)
-    subscribe("organizer.quality_updated.v1", _on_organizer_quality_updated)
 
     logger.info("Recommendation subscribers registered")

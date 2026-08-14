@@ -1,5 +1,7 @@
 """Unit tests: validators, exceptions and pure helpers (no DB)."""
 
+from decimal import Decimal
+
 import pytest
 
 from app.circles.exceptions import BadRequestException
@@ -45,7 +47,22 @@ def test_validate_min_members_too_high():
 
 
 def test_validate_contribution_amount_ok():
-    assert validate_contribution_amount(5000.0) == 5000.0
+    assert validate_contribution_amount(5000.0) == Decimal("5000.0")
+
+
+def test_validate_contribution_amount_accepts_str_and_decimal():
+    assert validate_contribution_amount("4500.75") == Decimal("4500.75")
+    assert validate_contribution_amount(Decimal("4500.75")) == Decimal("4500.75")
+
+
+def test_validate_contribution_amount_never_rounds_float_silently():
+    # A float like 1000.1+2000.2 carries binary noise; str() captures it
+    # exactly (deterministic) rather than silently rounding to a different
+    # value. The API accepts Decimal/string inputs, so this only matters for
+    # legacy float callers.
+    amount = validate_contribution_amount(1000.1 + 2000.2)
+    assert isinstance(amount, Decimal)
+    assert amount == Decimal(str(1000.1 + 2000.2))
 
 
 def test_validate_contribution_amount_too_low():

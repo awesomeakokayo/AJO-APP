@@ -5,6 +5,8 @@ no I/O and no state so they can be unit-tested in isolation and composed in
 service functions.
 """
 
+from decimal import Decimal, InvalidOperation
+
 from app.circles.constants import (
     CIRCLE_NAME_MAX_LENGTH,
     CIRCLE_NAME_MIN_LENGTH,
@@ -42,14 +44,20 @@ def validate_circle_type(circle_type: str) -> str:
     return circle_type
 
 
-def validate_contribution_amount(amount: float) -> float:
+def validate_contribution_amount(amount) -> Decimal:
+    """Validate a contribution amount as Decimal major units (no float drift).
+
+    Accepts int/float/str/Decimal; the float path goes through str() so the
+    value is captured exactly as the client supplied it, never binary-
+    rounded, matching the Numeric(18,2) column semantics.
+    """
     try:
-        amount = float(amount)
-    except (TypeError, ValueError):
+        amount = Decimal(str(amount))
+    except (TypeError, ValueError, InvalidOperation):
         raise BadRequestException("Contribution amount must be a number") from None
-    if amount < CONTRIBUTION_AMOUNT_MIN:
+    if amount < Decimal(str(CONTRIBUTION_AMOUNT_MIN)):
         raise BadRequestException(f"Contribution amount must be at least {CONTRIBUTION_AMOUNT_MIN}")
-    if amount > CONTRIBUTION_AMOUNT_MAX:
+    if amount > Decimal(str(CONTRIBUTION_AMOUNT_MAX)):
         raise BadRequestException(f"Contribution amount must be at most {CONTRIBUTION_AMOUNT_MAX}")
     return amount
 

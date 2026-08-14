@@ -17,7 +17,7 @@ from app.shared.events import DomainEvent, subscribe
 logger = get_logger(__name__)
 
 
-def _log_only(event: DomainEvent) -> None:
+async def _log_only(event: DomainEvent) -> None:
     """Observability hook: never mutates state."""
     logger.info(
         "Circle event observed: %s (user=%s correlation=%s)",

@@ -101,7 +101,9 @@ async def export_user_data(session, user_id: uuid.UUID) -> dict:
     wallets = []
     for wallet in await get_wallets_for_user(session, user_id):
         balance = await wallet_balance(session, wallet.id)
-        transactions = await list_wallet_transactions(session, wallet.id, limit=200)
+        # No cap: a GDPR-style export must include the complete transaction
+        # history, not the first 200 rows.
+        transactions = await list_wallet_transactions(session, wallet.id, limit=None)
         wallets.append(
             {
                 "currency": wallet.currency,
@@ -131,6 +133,72 @@ async def export_user_data(session, user_id: uuid.UUID) -> dict:
             "paid_at": o.paid_at.isoformat() if o.paid_at else None,
         }
         for o in await list_user_obligations(session, user_id)
+    ]
+
+    # Circles the user organized, memberships, and payouts received — the
+    # participation record previously omitted from the export.
+    from app.circles.models import Circle, CircleMembership
+    from app.contributions.models import PayoutObligation
+
+    circles = [
+        {
+            "id": str(c.id),
+            "name": c.name,
+            "type": c.type,
+            "status": c.status,
+            "currency": c.currency,
+            "contribution_amount": str(c.contribution_amount),
+            "frequency": c.frequency,
+            "started_at": c.started_at.isoformat() if c.started_at else None,
+            "completed_at": c.completed_at.isoformat() if c.completed_at else None,
+            "created_at": c.created_at.isoformat() if c.created_at else None,
+        }
+        for c in (
+            await session.execute(
+                select(Circle).where(Circle.organizer_id == user_id).order_by(Circle.created_at)
+            )
+        ).scalars()
+    ]
+
+    memberships = [
+        {
+            "circle_id": str(m.circle_id),
+            "role": m.role,
+            "status": m.status,
+            "joined_at": m.joined_at.isoformat() if m.joined_at else None,
+            "contributed_cycles": m.contributed_cycles,
+            "payout_received_count": m.payout_received_count,
+            "created_at": m.created_at.isoformat() if m.created_at else None,
+        }
+        for m in (
+            await session.execute(
+                select(CircleMembership)
+                .where(CircleMembership.user_id == user_id)
+                .order_by(CircleMembership.created_at)
+            )
+        ).scalars()
+    ]
+
+    payouts = [
+        {
+            "circle_id": str(p.circle_id),
+            "cycle_id": str(p.cycle_id),
+            "payout_position": p.payout_position,
+            "status": p.status,
+            "gross_amount_minor": p.gross_amount_minor,
+            "net_amount_minor": p.net_amount_minor,
+            "eligible_at": p.eligible_at.isoformat() if p.eligible_at else None,
+            "initiated_at": p.initiated_at.isoformat() if p.initiated_at else None,
+            "completed_at": p.completed_at.isoformat() if p.completed_at else None,
+        }
+        for p in (
+            await session.execute(
+                select(PayoutObligation)
+                .join(CircleMembership, PayoutObligation.membership_id == CircleMembership.id)
+                .where(CircleMembership.user_id == user_id)
+                .order_by(PayoutObligation.created_at)
+            )
+        ).scalars()
     ]
 
     return {
@@ -172,6 +240,9 @@ async def export_user_data(session, user_id: uuid.UUID) -> dict:
         "roles": roles,
         "wallets": wallets,
         "contribution_obligations": obligations,
+        "circles": circles,
+        "memberships": memberships,
+        "payouts": payouts,
     }
 
 
@@ -192,6 +263,34 @@ async def request_account_deletion(session, user_id: uuid.UUID) -> None:
             raise BadRequestException(
                 "Withdraw or settle all wallet funds before closing your account"
             )
+
+    # A member with open obligations in an active circle cannot deactivate:
+    # their future contributions fund other members' payouts, and a deactivated
+    # account would strand the circle (polish finding on account deletion).
+    from sqlalchemy import func
+
+    from app.circles.constants import CIRCLE_STATUS_ACTIVE
+    from app.circles.models import Circle, CircleMembership
+    from app.contributions.constants import OBLIGATION_PAID
+    from app.contributions.models import ContributionObligation
+
+    open_obligations = (
+        await session.execute(
+            select(func.count())
+            .select_from(ContributionObligation)
+            .join(CircleMembership, ContributionObligation.membership_id == CircleMembership.id)
+            .join(Circle, CircleMembership.circle_id == Circle.id)
+            .where(
+                CircleMembership.user_id == user_id,
+                Circle.status == CIRCLE_STATUS_ACTIVE,
+                ContributionObligation.status != OBLIGATION_PAID,
+            )
+        )
+    ).scalar()
+    if open_obligations:
+        raise BadRequestException(
+            "Settle your outstanding contributions in active circles before closing your account"
+        )
 
     user.status = "deactivated"
     user.updated_at = datetime.now(timezone.utc)

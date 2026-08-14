@@ -11,10 +11,12 @@ import pytest
 from sqlalchemy import select
 
 from app.db.base import async_session_factory
+from app.payments import events as payment_events
 from app.payments import repository
 from app.payments.exceptions import WebhookInvalidSignature, WebhookEventNotFound
 from app.payments.models import ProviderTransaction
 from app.payments.services.webhooks import process_webhook_event, receive_webhook
+from app.trust.models import OutboxEvent
 from app.wallet.models import Transaction
 from app.wallet.balances import wallet_balance
 from app.payments.tests.conftest import funded_intent, make_user
@@ -201,6 +203,20 @@ async def test_webhook_amount_mismatch_is_controlled_no_credit(db):
     assert event.processing_status == "failed"
     assert event.error_code == "provider_amount_mismatch"
 
+    # Operator alerting: the failure emits a payment.webhook_failed.v1 event.
+    alerts = (
+        await db.execute(
+            select(OutboxEvent).where(
+                OutboxEvent.event_type == payment_events.event_type_with_version(
+                    payment_events.EVENT_WEBHOOK_FAILED
+                )
+            )
+        )
+    ).scalars().all()
+    assert len(alerts) == 1
+    assert alerts[0].payload.get("error_code") == "provider_amount_mismatch"
+    assert alerts[0].payload.get("webhook_event_id") == str(event.id)
+
     intent = await repository.get_payment_intent(db, intent.id)
     assert intent.status == "pending"  # untouched by the mismatch
     assert intent.failed_at is None
@@ -232,6 +248,19 @@ async def test_webhook_unknown_reference_is_skipped(db):
     await db.commit()
     assert event.processing_status == "skipped"
     assert event.error_code == "unknown_reference"
+
+    # Unknown references are money-relevant: an alert event is emitted too.
+    alerts = (
+        await db.execute(
+            select(OutboxEvent).where(
+                OutboxEvent.event_type == payment_events.event_type_with_version(
+                    payment_events.EVENT_WEBHOOK_FAILED
+                )
+            )
+        )
+    ).scalars().all()
+    assert len(alerts) == 1
+    assert alerts[0].payload.get("error_code") == "unknown_reference"
 
 
 async def test_process_unknown_webhook_id_raises(db):

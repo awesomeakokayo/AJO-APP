@@ -68,6 +68,11 @@ async def test_phone_verification_enqueues_and_recalculates():
         assert rows[0].processed_at is None
 
         assert await _drain(s) == 1
+        # The recalc triggered by that drain enqueues a trust.score_changed.v1
+        # follow-up event (M4: trust changes now notify consumers); drain the
+        # queue until stable.
+        assert await _drain(s) == 1
+        assert await _drain(s) == 0
 
         profile = (await s.execute(_profile_select(user.id))).scalar_one()
         assert profile.identity_confidence == 0.25
@@ -83,6 +88,10 @@ async def test_phone_verification_enqueues_and_recalculates():
 
         processed_rows = (await s.execute(select(OutboxEvent))).scalars().all()
         assert all(x.processed_at is not None for x in processed_rows)
+        assert {r.event_type for r in processed_rows} >= {
+            "identity.phone_verified.v1",
+            "trust.score_changed.v1",
+        }
 
 
 async def test_pin_reset_applies_penalty_and_recalculates():
@@ -94,11 +103,12 @@ async def test_pin_reset_applies_penalty_and_recalculates():
         await s.commit()
         await _drain(s)
 
-        await request_pin_reset(user.phone)
+        await request_pin_reset(user.phone, s)
         reset_otp = await _get_otp(f"pin_reset:{user.phone}")
         await confirm_pin_reset(user.phone, reset_otp, "9999", s)
         await s.commit()
         await _drain(s)
+        await _drain(s)  # trust.score_changed follow-up from the pin-reset recalc (M4)
 
         profile = (await s.execute(_profile_select(user.id))).scalar_one()
         # 0.25 (phone) - 0.25 (pin reset) = 0.0
@@ -146,6 +156,9 @@ async def test_double_drain_is_idempotent():
         await verify_phone(user.id, otp, s)
         await s.commit()
 
+        assert await _drain(s) == 1
+        # The recalc enqueues a trust.score_changed.v1 follow-up (M4); the
+        # second drain consumes it, the third finds nothing new.
         assert await _drain(s) == 1
         assert await _drain(s) == 0
 

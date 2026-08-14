@@ -40,8 +40,11 @@ from app.contributions.models import (
 )
 from app.contributions.payout import evaluate_payout_eligibility
 from app.contributions.penalties import apply_penalty
+from app.core.logging_ import get_logger
 from app.payments.services.intents import create_payment_intent
 from app.trust.publish import record_and_enqueue
+
+logger = get_logger(__name__)
 
 
 def _minor(amount: Decimal) -> int:
@@ -216,6 +219,11 @@ async def apply_succeeded_payment(
     """Exactly-once subscriber entry point. Phase 5 supports exact payments only."""
     from app.contributions.models import ProcessedContributionEvent
 
+    # Normalize the idempotency key to str: it crosses the outbox boundary,
+    # where the event_id column round-trips as uuid.UUID, but the
+    # processed_contribution_events primary key is VARCHAR. Normalizing here
+    # keeps both call paths (direct tests and drained events) identical.
+    event_id = str(event_id)
     if await session.get(ProcessedContributionEvent, event_id):
         return None
     obligation = await repository.get_obligation_by_intent(session, payment_intent_id)
@@ -376,6 +384,116 @@ async def advance_due_states(session, *, now: datetime | None = None, limit: int
                 await evaluate_payout_eligibility(session, cycle=cycle)
         changed += 1
     return changed
+
+
+async def run_payout_sweep(session, *, limit: int = 50) -> dict:
+    """Initiate + complete eligible/in-flight payouts and advance cycles.
+
+    The sweep is resumable: every allocation is idempotent and every wallet
+    transfer carries an idempotency key, so partial execution is retried for
+    un-succeeded allocations only. Shared by the Celery beat task and the
+    development in-process lifecycle loop.
+    """
+    from sqlalchemy import select
+
+    from app.contributions.constants import (
+        PAYOUT_COMPLETED,
+        PAYOUT_ELIGIBLE,
+        PAYOUT_FAILED,
+        PAYOUT_FUNDING,
+        PAYOUT_PARTIALLY_EXECUTED,
+        PAYOUT_READY_FOR_COMPLETION,
+    )
+    from app.contributions.lifecycle import finalize_cycle_and_advance
+    from app.contributions.models import PayoutObligation
+    from app.contributions.payout import process_payout
+
+    _ACTIONABLE = (
+        PAYOUT_ELIGIBLE,
+        PAYOUT_FUNDING,
+        PAYOUT_PARTIALLY_EXECUTED,
+        PAYOUT_READY_FOR_COMPLETION,
+        PAYOUT_FAILED,
+    )
+
+    processed = {"initiated": 0, "completed": 0, "cycles_advanced": 0}
+    rows = await session.execute(
+        select(PayoutObligation)
+        .where(PayoutObligation.status.in_(_ACTIONABLE))
+        .order_by(PayoutObligation.eligible_at, PayoutObligation.created_at)
+        .limit(limit)
+        .with_for_update(skip_locked=True)
+    )
+    for payout in rows.scalars():
+        processed["initiated"] += 1
+        payout = await process_payout(session, payout_id=payout.id, actor_user_id=None)
+        await session.flush()
+        if payout is not None and payout.status == PAYOUT_COMPLETED:
+            processed["completed"] += 1
+            result = await finalize_cycle_and_advance(session, payout=payout)
+            await session.flush()
+            if result.get("advanced"):
+                processed["cycles_advanced"] += 1
+    return processed
+
+
+async def reconcile_paid_contributions(limit: int = 100) -> dict:
+    """Self-healing sweep (M6): re-apply succeeded contribution intents whose
+    obligation is still unpaid.
+
+    Covers the window where the provider confirmed the payment and the wallet
+    was credited but the contribution was never recorded (subscriber crash
+    after the credit, funds spent before the hold could be created, etc.).
+    Each intent is retried in its own short transaction with a deterministic
+    reconciliation event id, so an applied payment is remembered (idempotent
+    through processed_contribution_events) and a persistent failure is logged
+    per intent instead of aborting the batch.
+    """
+    from sqlalchemy import select
+
+    from app.db.base import async_session_factory
+    from app.payments.constants import INTENT_SUCCEEDED, PURPOSE_CIRCLE_CONTRIBUTION
+    from app.payments.models import PaymentIntent
+
+    async with async_session_factory() as session:
+        rows = await session.execute(
+            select(PaymentIntent)
+            .where(
+                PaymentIntent.purpose == PURPOSE_CIRCLE_CONTRIBUTION,
+                PaymentIntent.status == INTENT_SUCCEEDED,
+            )
+            .order_by(PaymentIntent.succeeded_at, PaymentIntent.id)
+            .limit(limit)
+        )
+        pending = [
+            (intent.id, intent.amount_minor, intent.currency)
+            for intent in rows.scalars().all()
+        ]
+
+    result = {"applied": 0, "already_paid": 0, "skipped": 0, "failed": 0}
+    for intent_id, amount_minor, currency in pending:
+        try:
+            async with async_session_factory() as session:
+                obligation = await repository.get_obligation_by_intent(session, intent_id)
+                if obligation is None:
+                    result["skipped"] += 1
+                    continue
+                if obligation.status == OBLIGATION_PAID:
+                    result["already_paid"] += 1
+                    continue
+                await apply_succeeded_payment(
+                    session,
+                    event_id=f"reconciliation:{intent_id}",
+                    payment_intent_id=intent_id,
+                    amount_minor=amount_minor,
+                    currency=currency,
+                )
+                await session.commit()
+                result["applied"] += 1
+        except Exception:
+            result["failed"] += 1
+            logger.exception("Reconciliation: could not apply contribution intent %s", intent_id)
+    return result
 
 
 async def _active_members(session, circle_id):

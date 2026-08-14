@@ -59,6 +59,14 @@ def _validate_amount(amount_minor: int, currency: str) -> None:
         raise PaymentInvalidState(detail="Currency must be an uppercase 3-letter code")
 
 
+# Purposes whose successful payment lands in the member's wallet. For these,
+# the default wallet is materialized up-front (create-on-demand), so a member
+# without a wallet can never pay and then fail to receive the credit (the
+# historical C2 failure: verify returned 404 "Wallet not found" after the
+# provider had already confirmed the payment).
+_WALLET_BACKED_PURPOSES: frozenset[str] = frozenset(("wallet_funding", "circle_contribution"))
+
+
 async def _resolve_wallet(
     session: AsyncSession,
     user_id: uuid.UUID,
@@ -66,16 +74,16 @@ async def _resolve_wallet(
     *,
     purpose: str,
 ) -> uuid.UUID | None:
-    if purpose == "wallet_funding":
-        wallet = await get_default_wallet(session, user_id, currency)
-        if wallet is None:
-            # The wallet context already supports create-on-demand; keep the
-            # intent valid by materializing the default wallet now.
-            wallet, _ = await create_wallet(session, user_id, currency=currency)
-            await session.flush()
-        await require_active_wallet(session, wallet.id)
-        return wallet.id
-    return None
+    if purpose not in _WALLET_BACKED_PURPOSES:
+        return None
+    wallet = await get_default_wallet(session, user_id, currency)
+    if wallet is None:
+        # The wallet context already supports create-on-demand; keep the
+        # intent valid by materializing the default wallet now.
+        wallet, _ = await create_wallet(session, user_id, currency=currency)
+        await session.flush()
+    await require_active_wallet(session, wallet.id)
+    return wallet.id
 
 
 async def create_payment_intent(

@@ -14,12 +14,15 @@
 cd backend
 alembic upgrade head
 uvicorn app.main:app --reload          # API on :8000
-celery -A app.core.celery_app worker --loglevel=info      # optional in dev
-celery -A app.core.celery_app beat --loglevel=info        # optional in dev
+celery -A app.core.celery_app worker --loglevel=info      # REQUIRED in staging/production
+celery -A app.core.celery_app beat --loglevel=info        # REQUIRED in staging/production
 ```
 
-In development the in-process outbox drain loop starts with the app, so a Celery
-worker is not required to see trust recalculation happen.
+Celery worker + beat are required infrastructure: contribution deadlines,
+payout execution and payment housekeeping (intent expiry, pending-webhook
+reprocessing, stale-hold release, reconciliation) only run under beat. In
+development the API process runs the outbox drainer and the deadline/payout
+sweeps in-process, so no worker is needed locally.
 
 ## Health Checks
 

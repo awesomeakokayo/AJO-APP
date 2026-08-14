@@ -58,14 +58,22 @@ uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 
 The API will be available at `http://localhost:8000`. Interactive documentation is at `http://localhost:8000/docs`.
 
-### Optional: Background Workers
+### Required: Background Workers
 
-For payment processing and scheduled tasks:
+Celery worker + beat are **required infrastructure**, not optional. The
+contribution lifecycle (obligations becoming due/late/missed, payout execution,
+cycle advancement) and payment housekeeping (intent expiry, pending-webhook
+reprocessing, stale-hold release, reconciliation) only run under Celery beat.
+Without worker + beat in production, obligations never become due and payouts
+never execute — silently.
 
 ```bash
 celery -A app.core.celery_app worker -Qajo.tasks,ajo.trust -l info
 celery -A app.core.celery_app beat -l info
 ```
+
+In development only, the API process runs the outbox drainer and the
+deadline/payout sweeps in-process, so local testing works without a worker.
 
 ---
 

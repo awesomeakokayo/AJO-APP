@@ -9,10 +9,13 @@ from app.auth.models import User
 from app.db.base import get_session
 
 from .service import (
+    assign_role,
     ban_user,
     get_verification_queue,
+    list_webhook_failures,
     override_trust_level,
     reinstate_user,
+    revoke_role,
     suspend_user,
 )
 
@@ -35,6 +38,15 @@ async def verification_queue(
 ):
     queue = await get_verification_queue(session)
     return {"queue": queue}
+
+
+@router.get("/payments/webhook-failures")
+async def webhook_failures(
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin_role),
+):
+    """Operator view of money-relevant webhook failures (failed / unresolved)."""
+    return {"failures": await list_webhook_failures(session)}
 
 
 @router.post("/users/{user_id}/trust-level/override")
@@ -79,3 +91,31 @@ async def ban_user_endpoint(
 ):
     await ban_user(user_id, body.reason, admin.id, session)
     return {"message": "User banned"}
+
+
+@router.post("/users/{user_id}/roles/admin")
+async def assign_admin_role_endpoint(
+    user_id: uuid.UUID,
+    body: AdminActionRequest,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin_role),
+):
+    """Grant the admin role to a user (the documented role-assignment path)."""
+    await assign_role(
+        session, user_id=user_id, role_name="admin", reason=body.reason, admin_id=admin.id
+    )
+    return {"message": "Admin role assigned"}
+
+
+@router.post("/users/{user_id}/roles/admin/revoke")
+async def revoke_admin_role_endpoint(
+    user_id: uuid.UUID,
+    body: AdminActionRequest,
+    session: AsyncSession = Depends(get_session),
+    admin: User = Depends(require_admin_role),
+):
+    """Remove the admin role from a user, with an audit trail."""
+    await revoke_role(
+        session, user_id=user_id, role_name="admin", reason=body.reason, admin_id=admin.id
+    )
+    return {"message": "Admin role revoked"}

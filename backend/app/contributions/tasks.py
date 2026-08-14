@@ -1,6 +1,10 @@
-"""Time-based contribution jobs: deadline advancement and payout execution."""
+"""Time-based contribution jobs: deadline advancement, payout execution, and
+self-healing reconciliation of paid-but-unrecorded contributions."""
 
 from app.core.celery_app import celery_app
+from app.core.logging_ import get_logger
+
+logger = get_logger(__name__)
 
 
 @celery_app.task
@@ -27,53 +31,34 @@ def advance_payouts_task(limit: int = 50) -> dict:
     un-succeeded allocations only.
     """
     import asyncio
-    from sqlalchemy import select
-
-    from app.contributions.constants import (
-        PAYOUT_COMPLETED,
-        PAYOUT_ELIGIBLE,
-        PAYOUT_FAILED,
-        PAYOUT_FUNDING,
-        PAYOUT_PARTIALLY_EXECUTED,
-        PAYOUT_READY_FOR_COMPLETION,
-    )
-    from app.contributions.lifecycle import finalize_cycle_and_advance
-    from app.contributions.models import PayoutObligation
-    from app.contributions.payout import process_payout
+    from app.contributions.service import run_payout_sweep
     from app.db.base import scoped_session
 
-    _ACTIONABLE = (
-        PAYOUT_ELIGIBLE,
-        PAYOUT_FUNDING,
-        PAYOUT_PARTIALLY_EXECUTED,
-        PAYOUT_READY_FOR_COMPLETION,
-        PAYOUT_FAILED,
-    )
-
     async def run():
-        processed = {"initiated": 0, "completed": 0, "cycles_advanced": 0}
         async with scoped_session() as session:
-            rows = (
-                await session.execute(
-                    select(PayoutObligation)
-                    .where(PayoutObligation.status.in_(_ACTIONABLE))
-                    .order_by(PayoutObligation.eligible_at, PayoutObligation.created_at)
-                    .limit(limit)
-                    .with_for_update(skip_locked=True)
-                )
-            ).scalars()
-            payouts = list(rows)
-            for payout in payouts:
-                processed["initiated"] += 1
-                payout = await process_payout(session, payout_id=payout.id, actor_user_id=None)
-                await session.flush()
-                if payout is not None and payout.status == PAYOUT_COMPLETED:
-                    processed["completed"] += 1
-                    result = await finalize_cycle_and_advance(session, payout=payout)
-                    await session.flush()
-                    if result.get("advanced"):
-                        processed["cycles_advanced"] += 1
+            result = await run_payout_sweep(session, limit=limit)
             await session.commit()
-            return processed
+            return result
 
     return asyncio.run(run())
+
+
+@celery_app.task
+def reconcile_paid_contributions_task(limit: int = 100) -> dict:
+    """Re-apply succeeded contribution intents whose obligations are unpaid.
+
+    Self-healing for the \"paid but not recorded\" window: the provider
+    confirmed and the wallet was credited, but the obligation never reached
+    PAID (e.g. the subscriber crashed after the credit, or the funds were
+    spent before the hold could be created). Runs hourly via beat.
+    """
+    import asyncio
+    from app.contributions.service import reconcile_paid_contributions
+
+    try:
+        result = asyncio.run(reconcile_paid_contributions(limit=limit))
+        logger.info("Contribution reconciliation: %s", result)
+        return result
+    except Exception:
+        logger.exception("Contribution reconciliation sweep failed")
+        raise

@@ -37,7 +37,7 @@ async def _generate_otp(user_id: str, purpose: str, ttl: int | None = None) -> s
     r = await get_redis()
     otp = str(os.urandom(4).hex())[: settings.otp_length]
     key = f"otp:{purpose}:{user_id}"
-    await r.setex(key, ttl or settings.otp_ttl_seconds, otp)
+    await r.set(key, otp, ex=ttl or settings.otp_ttl_seconds)
     return otp
 
 
@@ -506,6 +506,10 @@ async def rotate_refresh_token(
         replaced_by=None,
     )
     session.add(new_token)
+    await session.flush()
+    # Link the chain only after flush: RefreshToken.id is a column default
+    # applied at INSERT time, so reading it before flush yields None and the
+    # audit chain (replaced_by) silently breaks (M2).
     token.replaced_by = new_token.id
     await session.flush()
 
@@ -586,12 +590,26 @@ async def change_pin(
     await session.flush()
 
 
-async def request_pin_reset(identifier: str) -> None:
+async def request_pin_reset(identifier: str, session: AsyncSession) -> None:
+    """Send a PIN-reset OTP only to a real, non-banned account (M5).
+
+    Unknown identifiers and banned/deactivated accounts are treated exactly
+    like a successful dispatch (no OTP, same response) so the endpoint cannot
+    be used for account enumeration or OTP bombing of arbitrary addresses.
+    Per-identifier rate limiting is enforced at the router.
+    """
+    result = await session.execute(
+        select(User).where((User.phone == identifier) | (User.email == identifier))
+    )
+    user = result.scalar_one_or_none()
+    if user is None or user.status in ("banned", "deactivated"):
+        return
+
     r = await get_redis()
     reset_key = f"pin_reset:{identifier}"
     await r.delete(reset_key)
     otp = str(os.urandom(4).hex())[: settings.otp_length]
-    await r.setex(reset_key, settings.otp_ttl_seconds, otp)
+    await r.set(reset_key, otp, ex=settings.otp_ttl_seconds)
     if settings.otp_console_echo:
         logger.info("PIN reset OTP for %s: %s", identifier, otp)
     if "@" in identifier:
@@ -623,6 +641,8 @@ async def confirm_pin_reset(
     user = result.scalar_one_or_none()
     if not user:
         raise NotFoundException("User not found")
+    if user.status in ("banned", "deactivated"):
+        raise ForbiddenException("Account is not accessible")
 
     cred_result = await session.execute(
         select(Credential).where(Credential.user_id == user.id, Credential.credential_type == "pin")

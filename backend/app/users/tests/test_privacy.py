@@ -76,7 +76,13 @@ class TestDataExport:
             "roles",
             "wallets",
             "contribution_obligations",
+            "circles",
+            "memberships",
+            "payouts",
         }
+        assert isinstance(body["circles"], list)
+        assert isinstance(body["memberships"], list)
+        assert isinstance(body["payouts"], list)
         assert body["preferences"]["marketing_opt_in"] is False
 
 
@@ -142,6 +148,29 @@ class TestAccountDeletion:
                 user_id=authenticated_me.id,
                 amount_kobo=500_000,
                 description="seed",
+            )
+            await session.commit()
+
+        resp = await client.post("/users/me/delete-account")
+        assert resp.status_code == 400, resp.text
+
+        async with async_session_factory() as session:
+            user = await session.get(User, authenticated_me.id)
+            assert user.status != "deactivated"
+
+    async def test_refuses_with_open_obligations_in_active_circle(
+        self, client, authenticated_me
+    ):
+        """A member with unpaid obligations in an active circle cannot
+        deactivate and strand the circle's payouts."""
+        from decimal import Decimal
+
+        from app.contributions.tests.conftest import make_plan, make_user
+
+        async with async_session_factory() as session:
+            partner = await make_user(session, "Partner")
+            circle, memberships = await make_plan(
+                session, [authenticated_me, partner], amount=Decimal("10000.00")
             )
             await session.commit()
 

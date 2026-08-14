@@ -10,6 +10,121 @@ from app.core.exceptions import BadRequestException, NotFoundException
 from app.users.models import SecurityEvent
 
 
+async def assign_role(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    role_name: str,
+    reason: str,
+    admin_id: uuid.UUID,
+) -> None:
+    """Grant a role (e.g. ``admin``) to a user with a full audit trail.
+
+    Replaces the manual-SQL procedure: previously the ``admin`` role was
+    seeded by a migration but there was no endpoint to assign it. Idempotent
+    guard: assigning an already-held role is a 400 rather than a duplicate row.
+    """
+    from app.auth.dependencies import user_has_role
+    from app.users.models import Role, UserRole
+
+    user = await session.get(User, user_id)
+    if user is None:
+        raise NotFoundException("User not found")
+    if await user_has_role(session, user_id, role_name):
+        raise BadRequestException(f"User already has the '{role_name}' role")
+
+    role = (
+        await session.execute(select(Role).where(Role.name == role_name))
+    ).scalar_one_or_none()
+    if role is None:
+        role = Role(name=role_name, description=f"platform role: {role_name}")
+        session.add(role)
+        await session.flush()
+
+    session.add(UserRole(user_id=user_id, role_id=role.id))
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="admin.role_assigned",
+            metadata_=json.dumps(
+                {"role": role_name, "reason": reason, "admin_id": str(admin_id)}
+            ),
+        )
+    )
+    await session.flush()
+
+
+async def revoke_role(
+    session: AsyncSession,
+    *,
+    user_id: uuid.UUID,
+    role_name: str,
+    reason: str,
+    admin_id: uuid.UUID,
+) -> None:
+    """Remove a role from a user with an audit trail."""
+    from app.users.models import Role, UserRole
+
+    user = await session.get(User, user_id)
+    if user is None:
+        raise NotFoundException("User not found")
+
+    row = (
+        await session.execute(
+            select(UserRole)
+            .join(Role, UserRole.role_id == Role.id)
+            .where(UserRole.user_id == user_id, Role.name == role_name)
+        )
+    ).scalar_one_or_none()
+    if row is None:
+        raise BadRequestException(f"User does not have the '{role_name}' role")
+
+    await session.delete(row)
+    session.add(
+        AuditLog(
+            user_id=user_id,
+            action="admin.role_revoked",
+            metadata_=json.dumps(
+                {"role": role_name, "reason": reason, "admin_id": str(admin_id)}
+            ),
+        )
+    )
+    await session.flush()
+
+
+async def list_webhook_failures(session: AsyncSession, limit: int = 50) -> list[dict]:
+    """Operator view of money-relevant webhook outcomes.
+
+    Complements the payment.webhook_failed.v1 alert events with a queryable
+    surface: every webhook that failed or was skipped because its reference
+    could not be resolved, newest first.
+    """
+    from app.payments.constants import WEBHOOK_FAILED, WEBHOOK_SKIPPED
+    from app.payments.models import WebhookEvent
+
+    rows = (
+        await session.execute(
+            select(WebhookEvent)
+            .where(WebhookEvent.processing_status.in_((WEBHOOK_FAILED, WEBHOOK_SKIPPED)))
+            .order_by(WebhookEvent.received_at.desc())
+            .limit(limit)
+        )
+    ).scalars().all()
+    return [
+        {
+            "id": str(e.id),
+            "provider": e.provider,
+            "event_type": e.event_type,
+            "payment_reference": e.payment_reference,
+            "processing_status": e.processing_status,
+            "error_code": e.error_code,
+            "received_at": str(e.received_at),
+            "processed_at": str(e.processed_at) if e.processed_at else None,
+        }
+        for e in rows
+    ]
+
+
 async def get_verification_queue(session: AsyncSession) -> list[dict]:
     result = await session.execute(
         select(User, Verification)

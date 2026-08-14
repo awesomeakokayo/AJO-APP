@@ -6,9 +6,9 @@ from datetime import datetime, timedelta, timezone
 import pytest
 from sqlalchemy import select
 
-from app.auth.models import AuditLog, Credential, Device, RefreshToken
+from app.auth.models import AuditLog, Credential, Device, RefreshToken, User
 from app.auth.service import confirm_pin_reset, register, request_pin_reset
-from app.core.exceptions import BadRequestException, NotFoundException
+from app.core.exceptions import BadRequestException, ForbiddenException, NotFoundException
 from app.core.redis_client import get_redis
 from app.core.security import verify_pin
 from app.db.base import async_session_factory
@@ -35,7 +35,9 @@ async def test_pin_reset_round_trip_by_email():
     user = await _make_user()
     identifier = user.email
 
-    await request_pin_reset(identifier)
+    async with async_session_factory() as session:
+        await request_pin_reset(identifier, session)
+        await session.commit()
 
     r = await get_redis()
     otp = await r.get(f"pin_reset:{identifier}")
@@ -60,7 +62,10 @@ async def test_pin_reset_round_trip_by_email():
 @pytest.mark.asyncio
 async def test_pin_reset_by_phone_identifier():
     user = await _make_user()
-    await request_pin_reset(user.phone)
+
+    async with async_session_factory() as session:
+        await request_pin_reset(user.phone, session)
+        await session.commit()
 
     r = await get_redis()
     otp = await r.get(f"pin_reset:{user.phone}")
@@ -75,7 +80,10 @@ async def test_pin_reset_by_phone_identifier():
 @pytest.mark.asyncio
 async def test_pin_reset_wrong_otp_raises():
     user = await _make_user()
-    await request_pin_reset(user.phone)
+
+    async with async_session_factory() as session:
+        await request_pin_reset(user.phone, session)
+        await session.commit()
 
     async with async_session_factory() as session:
         with pytest.raises(BadRequestException):
@@ -117,7 +125,9 @@ async def test_pin_reset_revokes_sessions_and_audits():
         )
         await session.commit()
 
-    await request_pin_reset(user.phone)
+    async with async_session_factory() as session:
+        await request_pin_reset(user.phone, session)
+        await session.commit()
     r = await get_redis()
     otp = await r.get(f"pin_reset:{user.phone}")
 
@@ -156,3 +166,40 @@ async def test_pin_reset_revokes_sessions_and_audits():
             )
         ).scalar_one()
         assert audit is not None
+
+
+@pytest.mark.asyncio
+async def test_pin_reset_unknown_identifier_never_dispatches():
+    """M5: an unknown identifier must not produce an OTP (no enumeration/bombing)."""
+    identifier = f"ghost-{uuid.uuid4().hex[:8]}@example.com"
+
+    async with async_session_factory() as session:
+        await request_pin_reset(identifier, session)
+        await session.commit()
+
+    r = await get_redis()
+    assert await r.get(f"pin_reset:{identifier}") is None
+
+
+@pytest.mark.asyncio
+async def test_pin_reset_banned_user_never_dispatches_or_confirms():
+    """M5: banned/deactivated accounts get no OTP and cannot confirm a reset."""
+    user = await _make_user()
+
+    async with async_session_factory() as session:
+        db_user = await session.get(User, user.id)
+        db_user.status = "banned"
+        await session.commit()
+
+    async with async_session_factory() as session:
+        await request_pin_reset(user.phone, session)
+        await session.commit()
+
+    r = await get_redis()
+    assert await r.get(f"pin_reset:{user.phone}") is None
+
+    # Even if an OTP somehow existed, confirm must reject the banned account.
+    await r.set(f"pin_reset:{user.phone}", "123456", ex=300)
+    async with async_session_factory() as session:
+        with pytest.raises(ForbiddenException):
+            await confirm_pin_reset(user.phone, "123456", "9999", session)

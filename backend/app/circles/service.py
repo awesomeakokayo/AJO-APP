@@ -168,7 +168,7 @@ async def create_circle(db: AsyncSession, organizer: User, request: CircleCreate
         status=CIRCLE_STATUS_DRAFT,
         organizer_id=organizer.id,
         currency=currency,
-        contribution_amount=Decimal(str(amount)),
+        contribution_amount=amount,
         frequency=frequency,
         min_members=min_members,
         max_members=max_members,
@@ -184,7 +184,7 @@ async def create_circle(db: AsyncSession, organizer: User, request: CircleCreate
     rules = CircleRules(
         circle_id=circle.id,
         version=1,
-        contribution_amount=Decimal(str(amount)),
+        contribution_amount=amount,
         frequency=frequency,
         payout_order=payout_order,
         payout_after_cycles=1,
@@ -251,9 +251,7 @@ async def edit_circle(
             request.max_members, min_members=circle.min_members
         )
     if request.contribution_amount is not None:
-        circle.contribution_amount = Decimal(
-            str(validate_contribution_amount(request.contribution_amount))
-        )
+        circle.contribution_amount = validate_contribution_amount(request.contribution_amount)
     await db.flush()
 
     await circle_events.publish_circle_event(
