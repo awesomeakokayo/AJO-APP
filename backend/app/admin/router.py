@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import require_admin_role
 from app.auth.models import User
 from app.db.base import get_session
 
@@ -31,7 +31,7 @@ class AdminActionRequest(BaseModel):
 @router.get("/verification-queue")
 async def verification_queue(
     session: AsyncSession = Depends(get_session),
-    admin: User = Depends(get_current_user),
+    admin: User = Depends(require_admin_role),
 ):
     queue = await get_verification_queue(session)
     return {"queue": queue}
@@ -42,7 +42,7 @@ async def trust_level_override(
     user_id: uuid.UUID,
     body: TrustLevelOverrideRequest,
     session: AsyncSession = Depends(get_session),
-    admin: User = Depends(get_current_user),
+    admin: User = Depends(require_admin_role),
 ):
     await override_trust_level(user_id, body.trust_level, body.reason, admin.id, session)
     return {"message": "Trust level overridden"}
@@ -53,7 +53,7 @@ async def suspend_user_endpoint(
     user_id: uuid.UUID,
     body: AdminActionRequest,
     session: AsyncSession = Depends(get_session),
-    admin: User = Depends(get_current_user),
+    admin: User = Depends(require_admin_role),
 ):
     await suspend_user(user_id, body.reason, admin.id, session)
     return {"message": "User suspended"}
@@ -64,7 +64,7 @@ async def reinstate_user_endpoint(
     user_id: uuid.UUID,
     body: AdminActionRequest,
     session: AsyncSession = Depends(get_session),
-    admin: User = Depends(get_current_user),
+    admin: User = Depends(require_admin_role),
 ):
     await reinstate_user(user_id, body.reason, admin.id, session)
     return {"message": "User reinstated"}
@@ -75,7 +75,7 @@ async def ban_user_endpoint(
     user_id: uuid.UUID,
     body: AdminActionRequest,
     session: AsyncSession = Depends(get_session),
-    admin: User = Depends(get_current_user),
+    admin: User = Depends(require_admin_role),
 ):
     await ban_user(user_id, body.reason, admin.id, session)
     return {"message": "User banned"}

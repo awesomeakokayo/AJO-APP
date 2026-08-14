@@ -55,7 +55,7 @@ class ResetPinRequest(BaseModel):
 
 
 class ResetPinConfirmRequest(BaseModel):
-    user_id: uuid.UUID
+    identifier: str = Field(..., min_length=1)
     otp: str = Field(..., min_length=4, max_length=8)
     new_pin: str = Field(..., min_length=4, max_length=6)
 

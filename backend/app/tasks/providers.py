@@ -33,6 +33,25 @@ def send_otp_task(self, recipient: str, message: str) -> dict:
         raise self.retry(exc=exc)
 
 
+@celery_app.task(bind=True, max_retries=3, default_retry_delay=30)
+def send_email_otp_task(self, recipient_email: str, subject: str, body_text: str) -> dict:
+    """Async email OTP delivery via SMTP, with console fallback."""
+    import asyncio
+    from app.auth.providers.email_provider import send_email_with_fallback
+
+    try:
+        loop = asyncio.new_event_loop()
+        result = loop.run_until_complete(
+            send_email_with_fallback(recipient_email, subject, body_text)
+        )
+        loop.close()
+        logger.info("Email OTP task completed for %s", recipient_email)
+        return result
+    except Exception as exc:
+        logger.error("Email OTP task failed for %s: %s", recipient_email, exc)
+        raise self.retry(exc=exc)
+
+
 @celery_app.task(bind=True, max_retries=2, default_retry_delay=60)
 def recalculate_trust_level_task(self, user_id: str) -> int:
     """Backwards-compatible alias for app.trust.tasks.recalculate_trust_task.

@@ -55,6 +55,9 @@ def _specs() -> dict[str, TrustEventSpec]:
         "identity.face_verified": TrustEventSpec(
             "identity.face_verified", CATEGORY_IDENTITY, w.face_verified
         ),
+        "identity.document_verified": TrustEventSpec(
+            "identity.document_verified", CATEGORY_IDENTITY, w.document_verified
+        ),
         "security.pin_reset": TrustEventSpec("security.pin_reset", CATEGORY_OVERALL, w.pin_reset),
         "security.failed_login_threshold": TrustEventSpec(
             "security.failed_login_threshold", CATEGORY_OVERALL, w.failed_login_threshold

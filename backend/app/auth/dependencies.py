@@ -6,7 +6,30 @@ from app.auth.models import User
 from app.core.exceptions import ForbiddenException, UnauthorizedException
 from app.core.security import decode_token
 from app.db.base import get_session
-from app.users.models import TrustProfile
+from app.users.models import Role, TrustProfile, UserRole
+
+ADMIN_ROLE_NAME = "admin"
+
+
+async def user_has_role(session: AsyncSession, user_id, role_name: str) -> bool:
+    """True when the user holds ``role_name`` in the roles table."""
+    result = await session.execute(
+        select(UserRole.id)
+        .join(Role, Role.id == UserRole.role_id)
+        .where(UserRole.user_id == user_id, Role.name == role_name)
+        .limit(1)
+    )
+    return result.scalar_one_or_none() is not None
+
+
+async def list_user_roles(session: AsyncSession, user_id) -> list[str]:
+    result = await session.execute(
+        select(Role.name)
+        .join(UserRole, UserRole.role_id == Role.id)
+        .where(UserRole.user_id == user_id)
+        .order_by(Role.name)
+    )
+    return list(result.scalars().all())
 
 
 async def get_current_user(
@@ -37,6 +60,20 @@ async def get_current_user(
 
     request.state.user = user
     request.state.token_payload = payload
+    return user
+
+
+async def require_admin_role(
+    user: User = Depends(get_current_user),
+    session: AsyncSession = Depends(get_session),
+) -> User:
+    """Reject callers that do not hold the ``admin`` role (403).
+
+    Authority is always re-checked against the database: the roles claim in the
+    JWT is informational only and must never be trusted on its own.
+    """
+    if not await user_has_role(session, user.id, ADMIN_ROLE_NAME):
+        raise ForbiddenException("Admin privileges required")
     return user
 
 

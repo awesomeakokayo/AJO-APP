@@ -7,10 +7,10 @@ from app.core.celery_app import celery_app
 def advance_contribution_deadlines_task(limit: int = 200) -> int:
     import asyncio
     from app.contributions.service import advance_due_states
-    from app.db.base import async_session_factory
+    from app.db.base import scoped_session
 
     async def run():
-        async with async_session_factory() as session:
+        async with scoped_session() as session:
             count = await advance_due_states(session, limit=limit)
             await session.commit()
             return count
@@ -40,7 +40,7 @@ def advance_payouts_task(limit: int = 50) -> dict:
     from app.contributions.lifecycle import finalize_cycle_and_advance
     from app.contributions.models import PayoutObligation
     from app.contributions.payout import process_payout
-    from app.db.base import async_session_factory
+    from app.db.base import scoped_session
 
     _ACTIONABLE = (
         PAYOUT_ELIGIBLE,
@@ -52,7 +52,7 @@ def advance_payouts_task(limit: int = 50) -> dict:
 
     async def run():
         processed = {"initiated": 0, "completed": 0, "cycles_advanced": 0}
-        async with async_session_factory() as session:
+        async with scoped_session() as session:
             rows = (
                 await session.execute(
                     select(PayoutObligation)

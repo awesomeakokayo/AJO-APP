@@ -9,7 +9,7 @@ Surface rules:
     bearer tokens) — signature verification is the credential, delivery is
     IP-rate-limited, and no PII ever appears in responses
   * refund confirmation and reconciliation runs are operationally sensitive:
-    they require an authenticated user; audit rows carry the actor
+    they require an authenticated admin (Role model); audit rows carry the actor
 """
 
 import uuid
@@ -18,7 +18,7 @@ from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import require_active_user
+from app.auth.dependencies import require_active_user, require_admin_role
 from app.auth.models import User
 from app.core.rate_limit import rate_limiter
 from app.db.base import get_session
@@ -271,9 +271,9 @@ async def create_refund(
 async def confirm_refund_endpoint(
     refund_id: uuid.UUID,
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(require_active_user),
+    admin: User = Depends(require_admin_role),
 ):
-    refund = await confirm_refund(session, refund_id=refund_id, actor_user_id=user.id)
+    refund = await confirm_refund(session, refund_id=refund_id, actor_user_id=admin.id)
     await session.commit()
     return {"refund": _refund_out(refund)}
 
@@ -315,7 +315,7 @@ async def list_intent_refunds(
 async def trigger_reconciliation(
     provider: str | None = Query(default=None, max_length=60),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(require_active_user),
+    admin: User = Depends(require_admin_role),
 ):
     run = await run_reconciliation(session, provider=provider, correlation_id=str(uuid.uuid4()))
     await session.commit()
@@ -335,7 +335,7 @@ async def list_reconciliations(
     provider: str | None = Query(default=None, max_length=60),
     limit: int = Query(default=20, ge=1, le=100),
     session: AsyncSession = Depends(get_session),
-    user: User = Depends(require_active_user),
+    admin: User = Depends(require_admin_role),
 ):
     runs = await repository.list_reconciliations(session, provider=provider, limit=limit)
     return {

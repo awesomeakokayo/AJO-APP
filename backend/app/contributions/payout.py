@@ -4,10 +4,14 @@ wallet-to-wallet execution.
 Money movement contract (Phase 4):
   * Every contributor funds their OWN wallet by paying their contribution
     (PaymentIntent purpose=circle_contribution -> success -> own wallet credit).
+  * The moment a contribution is recorded as PAID, an active Hold encumbers the
+    obligation amount in the contributor's wallet, so the money can never be
+    spent between payment and payout execution (double-spend prevention).
   * There is NO circle escrow or pool wallet. A payout is the orchestration of
-    N-1 internal wallet transfers from every contributing member (except the
-    current recipient) to the recipient. The recipient's own contribution is
-    deliberately NOT transferred back to themselves.
+    N-1 hold captures from every contributing member (except the current
+    recipient) to the recipient. The recipient's own contribution is
+    deliberately NOT transferred back to themselves; its hold is released so
+    the payout is fully spendable.
 
 Full-funding semantics: a payout is eligible only when every obligation in the
 cycle is PAID. If any obligation falls terminal without payment (missed /
@@ -45,7 +49,9 @@ from app.contributions.constants import (
 from app.contributions.exceptions import PayoutInvalidState, PayoutNotFound
 from app.contributions.models import PayoutFundingAllocation, PayoutObligation
 from app.core.logging_ import get_logger
-from app.wallet.service import transfer_wallet
+from app.wallet.constants import HOLD_ACTIVE
+from app.wallet.repository import get_default_wallet, get_hold_by_reference, get_user_account
+from app.wallet.service import capture_hold, release_hold
 
 logger = get_logger(__name__)
 
@@ -176,14 +182,29 @@ async def initiate_payout(
             allocation.status = ALLOCATION_FAILED
             continue
         try:
-            txn, _created = await transfer_wallet(
+            hold = await get_hold_by_reference(
+                session, "contribution_obligation", allocation.contribution_obligation_id
+            )
+            if hold is None or hold.status != HOLD_ACTIVE:
+                raise PayoutInvalidState(
+                    f"Missing or inactive hold for obligation "
+                    f"{allocation.contribution_obligation_id}"
+                )
+            recipient_wallet = await get_default_wallet(
+                session, recipient_user_id, payout.currency
+            )
+            recipient_account = (
+                await get_user_account(session, recipient_wallet.id) if recipient_wallet else None
+            )
+            if recipient_account is None:
+                raise PayoutInvalidState(
+                    f"No {payout.currency} wallet account for recipient {recipient_user_id}"
+                )
+            txn, _created, hold = await capture_hold(
                 session,
-                from_user_id=contributor.user_id,
-                to_user_id=recipient_user_id,
-                amount_kobo=allocation.expected_amount_minor,
-                currency=payout.currency,
-                description=f"Ajo contribution payout {payout.id}",
-                idempotency_key=f"contribution-payout:{payout.id}:{allocation.contribution_obligation_id}",
+                hold_id=hold.id,
+                destination_account_id=recipient_account.id,
+                correlation_id=str(payout.id),
                 created_by=actor_user_id,
                 metadata={
                     "payout_obligation_id": str(payout.id),
@@ -247,6 +268,23 @@ async def complete_payout(
 
     await _payout_transition(payout, PAYOUT_COMPLETED)
     payout.completed_at = now
+
+    # The recipient keeps their own contribution; free its hold so the payout
+    # is fully spendable instead of staying encumbered indefinitely.
+    recipient_obligation = await repository.get_cycle_obligation_for_membership(
+        session, payout.cycle_id, payout.membership_id
+    )
+    if recipient_obligation is not None:
+        own_hold = await get_hold_by_reference(
+            session, "contribution_obligation", recipient_obligation.id
+        )
+        if own_hold is not None and own_hold.status == HOLD_ACTIVE:
+            await release_hold(
+                session,
+                hold_id=own_hold.id,
+                correlation_id=str(payout.id),
+                actor_user_id=None,
+            )
 
     recipient = await session.get(CircleMembership, payout.membership_id)
     if recipient is not None:

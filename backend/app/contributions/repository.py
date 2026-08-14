@@ -125,6 +125,19 @@ async def list_cycle_obligations(session, cycle_id: UUID):
     )
 
 
+async def get_cycle_obligation_for_membership(
+    session, cycle_id: UUID, membership_id: UUID
+):
+    return (
+        await session.execute(
+            select(ContributionObligation).where(
+                ContributionObligation.cycle_id == cycle_id,
+                ContributionObligation.membership_id == membership_id,
+            )
+        )
+    ).scalar_one_or_none()
+
+
 async def list_circle_payouts(session, circle_id: UUID):
     return list(
         (

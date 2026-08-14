@@ -9,8 +9,55 @@ from app.contributions import repository
 from app.contributions.exceptions import ContributionPenaltyInvalidState
 from app.contributions.penalties import waive_penalty
 from app.contributions.service import advance_due_states
+from app.trust.models import OutboxEvent
 from app.users.models import TrustEvent
 from app.contributions.tests.conftest import make_plan, make_user
+
+
+async def test_due_state_dwells_before_grace_and_late(db):
+    """A just-due obligation must dwell in `due` (and emit its event) before
+    it can be swept into `grace`, then into `late` only once grace lapses."""
+    users = [await make_user(db, f"D{i}") for i in range(2)]
+    started_at = datetime.now(timezone.utc) - timedelta(days=3)
+    circle, memberships = await make_plan(db, users, frequency="weekly", started_at=started_at)
+    cycle1 = (await repository.list_cycles(db, circle.id))[0]
+    obligations = await repository.list_cycle_obligations(db, cycle1.id)
+    obligation = next(o for o in obligations if o.membership_id == memberships[0].id)
+
+    now = datetime.now(timezone.utc)
+    # Just became due, grace window still open
+    obligation.status = "scheduled"
+    obligation.due_at = now - timedelta(hours=1)
+    obligation.grace_until = now + timedelta(hours=47)
+    await db.flush()
+
+    await advance_due_states(db, now=now, limit=100)
+    ob = await repository.get_obligation(db, obligation.id)
+    assert ob.status == "due"  # must NOT chain to grace in the same pass
+
+    due_events = (
+        (
+            await db.execute(
+                select(OutboxEvent).where(
+                    OutboxEvent.event_type.startswith("contribution.obligation_due")
+                )
+            )
+        )
+        .scalars()
+        .all()
+    )
+    assert len(due_events) >= 1
+
+    await advance_due_states(db, now=now, limit=100)
+    ob = await repository.get_obligation(db, obligation.id)
+    assert ob.status == "grace_period"
+
+    later = obligation.grace_until + timedelta(minutes=1)
+    await advance_due_states(db, now=later, limit=100)
+    ob = await repository.get_obligation(db, obligation.id)
+    assert ob.status == "late"
+    assert ob.late_at is not None
+    await db.commit()
 
 
 async def test_deadline_late_then_missed_applies_penalties(db):

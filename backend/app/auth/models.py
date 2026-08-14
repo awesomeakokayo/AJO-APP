@@ -198,6 +198,7 @@ class Verification(Base):
             "bvn",
             "face",
             "bank",
+            "document",
             name="verification_type",
         ),
         nullable=False,

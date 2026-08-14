@@ -652,7 +652,7 @@ async def capture_hold(
 
         raise WalletAccountClosed()
 
-    await _require_available(session, user_account, hold.amount)
+    await _require_available(session, user_account, hold.amount, held_reduction=hold.amount)
 
     txn, created = await engine.post_transaction(
         session,
@@ -1103,13 +1103,15 @@ async def _user_account(session: AsyncSession, wallet_id: UUID) -> LedgerAccount
 
 
 async def _require_available(
-    session: AsyncSession, account: LedgerAccount, amount_kobo: int
+    session: AsyncSession, account: LedgerAccount, amount_kobo: int, held_reduction: int = 0
 ) -> None:
     """Available-balance gate, called under the account row lock.
 
     Available = ledger balance - active holds for the wallet. Because the
     check runs while holding SELECT ... FOR UPDATE on the account row,
-    concurrent commands serialize and cannot overspend.
+    concurrent commands serialize and cannot overspend. ``held_reduction``
+    excludes the hold being consumed right now (capture), whose reserved
+    funds legitimately cover the outgoing amount.
     """
     if account.wallet_id is None:
         return  # platform/system accounts are exempt
@@ -1121,14 +1123,16 @@ async def _require_available(
         from app.wallet.exceptions import WalletAccountClosed
 
         raise WalletAccountClosed()
-    available = await _available_locked(session, account)
+    available = await _available_locked(session, account, held_reduction)
     if available < amount_kobo:
         raise InsufficientFunds(
             detail=f"Insufficient available balance (available={available}, required={amount_kobo})"
         )
 
 
-async def _available_locked(session: AsyncSession, account: LedgerAccount) -> int:
+async def _available_locked(
+    session: AsyncSession, account: LedgerAccount, held_reduction: int = 0
+) -> int:
     """Snapshots the account's funds position under its row lock.
 
     Requires account_balance() and the wallet's hold sum; both read
@@ -1137,7 +1141,7 @@ async def _available_locked(session: AsyncSession, account: LedgerAccount) -> in
     """
     current = await balances.account_balance(session, account.id)
     held = await balances.held_balance(session, account.wallet_id)
-    return current.ledger_balance - held
+    return current.ledger_balance - (held - held_reduction)
 
 
 async def _publish_movement_events(

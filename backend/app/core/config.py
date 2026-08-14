@@ -60,6 +60,17 @@ class Settings(BaseSettings):
     twilio_auth_token: str = Field(default="")
     twilio_verify_service_sid: str = Field(default="")
 
+    # --- Email delivery (auth verification OTP, PIN reset) ------------------
+    # SMTP transport for OTPs delivered to email addresses. Empty smtp_host
+    # selects the console-echo fallback (development/tests); configure smtp_*
+    # to send real mail. Additive like the SMS providers — never required.
+    smtp_host: str = Field(default="")
+    smtp_port: int = 587
+    smtp_username: str = Field(default="")
+    smtp_password: str = Field(default="")
+    smtp_from_email: str = Field(default="")
+    smtp_use_tls: bool = True
+
     dojah_app_id: str = Field(default="")
     dojah_authorization: str = Field(default="")
     dojah_api_url: str = "https://api.dojah.io/api/v1"

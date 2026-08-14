@@ -5,7 +5,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import get_current_user
+from app.auth.dependencies import get_current_user, require_admin_role
 from app.auth.models import User
 from app.db.base import get_session
 from app.recommendations.schemas import (
@@ -144,6 +144,7 @@ admin_router = APIRouter(prefix="/admin/recommendations", tags=["admin-recommend
     summary="List all recommendation policies",
 )
 async def list_policies(
+    _admin: User = Depends(require_admin_role),
     session: AsyncSession = Depends(get_session),
 ) -> list[RecommendationPolicyResponse]:
     """Admin: list all policies."""
@@ -163,6 +164,7 @@ async def list_policies(
 async def create_policy(
     payload: RecommendationPolicyCreate,
     session: AsyncSession = Depends(get_session),
+    _admin: User = Depends(require_admin_role),
 ) -> RecommendationPolicyResponse:
     """Admin: create a new policy version (becomes active)."""
     from datetime import datetime, timezone
@@ -192,6 +194,7 @@ async def create_policy(
 async def get_policy(
     version: str,
     session: AsyncSession = Depends(get_session),
+    _admin: User = Depends(require_admin_role),
 ) -> RecommendationPolicyResponse:
     policy = await get_policy_by_version(session, version)
     if not policy:
@@ -206,6 +209,7 @@ async def get_policy(
 async def admin_rebuild_user(
     user_id: UUID,
     session: AsyncSession = Depends(get_session),
+    _admin: User = Depends(require_admin_role),
 ) -> dict:
     """Admin: rebuild a user's recommendation profile."""
     from app.recommendations.service import invalidate_user_recommendations
@@ -219,6 +223,7 @@ async def admin_rebuild_user(
     summary="Run recommendation reconciliation checks",
 )
 async def reconciliation(
+    _admin: User = Depends(require_admin_role),
     session: AsyncSession = Depends(get_session),
 ) -> dict:
     """Admin: run read-only consistency checks."""
@@ -233,3 +238,4 @@ async def reconciliation(
 
 # Include admin router
 router.include_router(admin_router)
+

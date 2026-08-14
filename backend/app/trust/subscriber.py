@@ -90,6 +90,7 @@ _TRUST_EVENT_TYPES_TO_SUBSCRIBE = [
     "identity.bvn_verified.v1",
     "identity.bank_verified.v1",
     "identity.face_verified.v1",
+    "identity.document_verified.v1",
     "security.pin_reset.v1",
     "security.failed_login_threshold.v1",
     "admin.user_suspended.v1",

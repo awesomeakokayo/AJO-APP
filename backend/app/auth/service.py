@@ -24,7 +24,7 @@ from app.core.security import (
     hash_pin,
     verify_pin,
 )
-from app.users.models import SecurityEvent, TrustProfile
+from app.users.models import Role, SecurityEvent, TrustProfile, UserRole
 
 logger = get_logger(__name__)
 
@@ -75,6 +75,16 @@ async def _get_trust_level(user_id, session: AsyncSession) -> int:
     )
     level = result.scalar_one_or_none()
     return level if level is not None else 0
+
+
+async def _get_user_roles(user_id, session: AsyncSession) -> list[str]:
+    result = await session.execute(
+        select(Role.name)
+        .join(UserRole, UserRole.role_id == Role.id)
+        .where(UserRole.user_id == user_id)
+        .order_by(Role.name)
+    )
+    return list(result.scalars().all())
 
 
 async def register(
@@ -157,8 +167,10 @@ async def register(
             extra={"correlation_id": request_id},
         )
     from app.auth.providers.otp_provider import dispatch_otp
+    from app.auth.providers.email_provider import dispatch_email_otp
 
     await dispatch_otp(phone, phone_otp)
+    await dispatch_email_otp(user.email, email_otp)
 
     return user
 
@@ -272,9 +284,14 @@ async def resend_otp(user_id: uuid.UUID, verification_type: str, session: AsyncS
             otp,
         )
     recipient = user.phone if verification_type == "phone" else user.email
-    from app.auth.providers.otp_provider import dispatch_otp
+    if verification_type == "phone":
+        from app.auth.providers.otp_provider import dispatch_otp
 
-    await dispatch_otp(recipient, otp)
+        await dispatch_otp(recipient, otp)
+    else:
+        from app.auth.providers.email_provider import dispatch_email_otp
+
+        await dispatch_email_otp(recipient, otp)
 
 
 async def login(
@@ -375,10 +392,11 @@ async def login(
 
     family_id = str(uuid.uuid4())
     trust_level = await _get_trust_level(user.id, session)
+    roles = await _get_user_roles(user.id, session)
     access_token = create_access_token(
         str(user.id),
         trust_level=trust_level,
-        roles=[],
+        roles=roles,
     )
     refresh_token_str = create_refresh_token_jwt(str(user.id), family_id)
 
@@ -473,7 +491,8 @@ async def rotate_refresh_token(
 
     # Successor stays in the same session family so reuse of any prior token
     # in the chain revokes the whole session.
-    new_access = create_access_token(str(token.user_id))
+    roles = await _get_user_roles(token.user_id, session)
+    new_access = create_access_token(str(token.user_id), roles=roles)
     new_refresh = create_refresh_token_jwt(str(token.user_id), str(token.family_id))
 
     new_token = RefreshToken(
@@ -575,9 +594,14 @@ async def request_pin_reset(identifier: str) -> None:
     await r.setex(reset_key, settings.otp_ttl_seconds, otp)
     if settings.otp_console_echo:
         logger.info("PIN reset OTP for %s: %s", identifier, otp)
-    from app.auth.providers.otp_provider import dispatch_otp
+    if "@" in identifier:
+        from app.auth.providers.email_provider import dispatch_email_otp
 
-    await dispatch_otp(identifier, otp)
+        await dispatch_email_otp(identifier, otp)
+    else:
+        from app.auth.providers.otp_provider import dispatch_otp
+
+        await dispatch_otp(identifier, otp)
 
 
 async def confirm_pin_reset(

@@ -18,6 +18,7 @@ class TrustWeights:
     bvn_verified: Decimal = Decimal("0.75")
     bank_verified: Decimal = Decimal("0.50")
     face_verified: Decimal = Decimal("1.00")
+    document_verified: Decimal = Decimal("0.50")
 
     # Security / lifecycle events.
     new_device: Decimal = Decimal("0.00")  # SecurityEvent only, no trust delta

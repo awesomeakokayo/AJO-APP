@@ -162,6 +162,6 @@ async def pin_reset_confirm_endpoint(
     body: ResetPinConfirmRequest,
     session: AsyncSession = Depends(get_session),
 ):
-    await rate_limiter.check_account(str(body.user_id), "pin_reset")
-    await confirm_pin_reset(str(body.user_id), body.otp, body.new_pin, session)
+    await rate_limiter.check_account(body.identifier, "pin_reset")
+    await confirm_pin_reset(body.identifier, body.otp, body.new_pin, session)
     return {"message": "PIN reset successfully"}

@@ -177,6 +177,39 @@ def _classify_payment(obligation) -> str:
     return "contribution.paid_late"
 
 
+async def _encumber_contribution(session, obligation, member) -> None:
+    """Encumber the paid contribution in the member's own wallet.
+
+    The funds stay in the member's wallet (no escrow, per the architecture)
+    but an active Hold makes them unavailable for spending, so the payout can
+    never be blocked by the member withdrawing the money first. The payout
+    captures the hold against the recipient; the recipient's own hold is
+    released on completion. Idempotent per (contribution_obligation).
+    """
+    from app.wallet.repository import get_default_wallet
+    from app.wallet.service import create_hold
+
+    wallet = await get_default_wallet(session, member.user_id, obligation.currency)
+    if wallet is None:
+        raise ContributionInvalidState(
+            f"No {obligation.currency} wallet for user {member.user_id}; "
+            "cannot encumber contribution funds"
+        )
+    await create_hold(
+        session,
+        wallet_id=wallet.id,
+        amount_kobo=obligation.amount_minor,
+        reason=f"Contribution obligation {obligation.id}",
+        reference_type="contribution_obligation",
+        reference_id=obligation.id,
+        created_by=member.user_id,
+        metadata={
+            "circle_id": str(obligation.circle_id),
+            "cycle_id": str(obligation.cycle_id),
+        },
+    )
+
+
 async def apply_succeeded_payment(
     session, *, event_id: str, payment_intent_id, amount_minor: int, currency: str
 ):
@@ -225,6 +258,15 @@ async def apply_succeeded_payment(
                 "amount_minor": amount_minor,
             },
         )
+    else:
+        # A paid obligation with no membership would make it impossible to
+        # encumber the funds; fail closed instead of silently accepting the
+        # payment without securing it.
+        raise ContributionInvalidState(
+            f"Membership {obligation.membership_id} missing for paid obligation {obligation.id}"
+        )
+
+    await _encumber_contribution(session, obligation, member)
 
     await repository.audit(
         session, obligation.circle_id, "contribution.paid", obligation_id=obligation.id
@@ -249,14 +291,47 @@ async def advance_due_states(session, *, now: datetime | None = None, limit: int
     now = now or datetime.now(timezone.utc)
     changed = 0
     for obligation in await repository.list_due_for_transition(session, now, limit):
+        status_before = obligation.status
+
         if obligation.status == OBLIGATION_SCHEDULED and now >= obligation.due_at:
             _transition(obligation, OBLIGATION_TRANSITIONS, OBLIGATION_DUE)
-        if obligation.status == OBLIGATION_DUE and now < obligation.grace_until:
-            _transition(obligation, OBLIGATION_TRANSITIONS, OBLIGATION_GRACE)
+            await events.publish(
+                session,
+                events.EVENT_OBLIGATION_DUE,
+                payload={"obligation_id": str(obligation.id)},
+            )
+
+        # Advance in the same sweep ONLY when the next state's window has
+        # already closed (catch-up). When the grace window is still open, an
+        # obligation dwells in `due` for at least one sweep so the state is
+        # observable/notifiable before it can enter `grace` or `late`.
+        if obligation.status == OBLIGATION_DUE and now >= obligation.grace_until:
+            _transition(obligation, OBLIGATION_TRANSITIONS, OBLIGATION_LATE)
+            obligation.late_at = now
+            await apply_penalty(
+                session,
+                obligation=obligation,
+                penalty_type=PENALTY_LATE,
+                reason="grace period elapsed",
+            )
+            await events.publish(
+                session, events.EVENT_LATE, payload={"obligation_id": str(obligation.id)}
+            )
         elif (
-            obligation.status in (OBLIGATION_DUE, OBLIGATION_GRACE)
-            and now >= obligation.grace_until
+            obligation.status == OBLIGATION_DUE
+            and now < obligation.grace_until
+            and status_before == OBLIGATION_DUE
         ):
+            # Due at the start of this sweep with the grace window still open:
+            # enter grace. Just-due obligations (transitioned above) remain
+            # `due` for this pass instead of chaining through.
+            _transition(obligation, OBLIGATION_TRANSITIONS, OBLIGATION_GRACE)
+            await events.publish(
+                session,
+                events.EVENT_OBLIGATION_GRACE,
+                payload={"obligation_id": str(obligation.id)},
+            )
+        elif obligation.status == OBLIGATION_GRACE and now >= obligation.grace_until:
             _transition(obligation, OBLIGATION_TRANSITIONS, OBLIGATION_LATE)
             obligation.late_at = now
             await apply_penalty(

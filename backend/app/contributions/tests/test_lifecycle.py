@@ -22,24 +22,10 @@ from app.contributions.payout import complete_payout, initiate_payout
 from app.users.models import TrustEvent
 from app.wallet.balances import wallet_balance
 from app.wallet.repository import get_default_wallet
-from app.wallet.service import credit_wallet
 from app.contributions.tests.conftest import make_plan, make_user, pay_all_cycle
 
 AMOUNT = Decimal("200.00")
 AMOUNT_MINOR = 20000
-
-
-async def _fund_all(db, memberships, cycles):
-    # Every member funds their contribution for every cycle into their own wallet.
-    per_member = len(cycles) * AMOUNT_MINOR
-    for m in memberships:
-        await credit_wallet(
-            db,
-            user_id=m.user_id,
-            amount_kobo=per_member,
-            currency="NGN",
-            idempotency_key=f"lifecycle-fund-{m.id}",
-        )
 
 
 async def test_cycle_advances_after_payout_and_circle_completes(db):
@@ -51,8 +37,6 @@ async def test_cycle_advances_after_payout_and_circle_completes(db):
     for cycle in cycles:
         await pay_all_cycle(db, cycle, memberships)
         await db.flush()
-
-    await _fund_all(db, memberships, cycles)
 
     for cycle in cycles:
         payout = await repository.get_payout_of_cycle(db, cycle.id)

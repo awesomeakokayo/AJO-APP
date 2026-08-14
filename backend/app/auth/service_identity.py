@@ -95,6 +95,7 @@ async def _record_result(
         "bvn": "identity.bvn_verified",
         "bank": "identity.bank_verified",
         "face": "identity.face_verified",
+        "document": "identity.document_verified",
     }.get(vtype)
     if event_type_by_vtype:
         from app.trust.publish import record_and_enqueue
@@ -219,7 +220,7 @@ async def verify_document(
     await _record_result(
         session,
         user.id,
-        "nin",
+        "document",
         result,
         "user.document_verification",
         f'{{"verified": {str(result.get("verified", False)).lower()}, "type": "{document_type}"}}',

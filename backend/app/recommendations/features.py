@@ -157,6 +157,7 @@ class CircleFeatureProfile:
     """All circle-level features for recommendation scoring."""
 
     circle_id: UUID
+    organizer_id: UUID | None = None
 
     # Quality signals
     circle_trust_score: FeatureValue = field(
@@ -409,6 +410,8 @@ async def extract_circle_features(session: AsyncSession, circle_id: UUID) -> Cir
     circle = await session.get(Circle, circle_id)
     if not circle:
         return profile
+
+    profile.organizer_id = circle.organizer_id
 
     # Basic structure
     profile.contribution_amount = FeatureValue.available_value(

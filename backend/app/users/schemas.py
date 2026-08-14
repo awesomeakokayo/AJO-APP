@@ -4,6 +4,20 @@ from datetime import datetime
 from pydantic import BaseModel
 
 
+class UserPreferencesResponse(BaseModel):
+    email_notifications: bool
+    sms_notifications: bool
+    push_notifications: bool
+    marketing_opt_in: bool
+
+
+class UserPreferencesUpdate(BaseModel):
+    email_notifications: bool | None = None
+    sms_notifications: bool | None = None
+    push_notifications: bool | None = None
+    marketing_opt_in: bool | None = None
+
+
 class TrustProfileResponse(BaseModel):
     identity_confidence: float
     contribution_reliability: float

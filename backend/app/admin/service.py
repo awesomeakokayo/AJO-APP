@@ -59,7 +59,8 @@ async def override_trust_level(
     await session.flush()
 
 
-async def _write_security_event(user_id, event_type, reason) -> SecurityEvent:
+def _write_security_event(user_id, event_type, reason) -> SecurityEvent:
+    """Construct a SecurityEvent row (pure factory, no I/O — must stay sync)."""
     return SecurityEvent(
         user_id=user_id,
         event_type=event_type,

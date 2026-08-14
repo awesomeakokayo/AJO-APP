@@ -1,4 +1,5 @@
 import time
+import uuid
 
 from app.core.config import settings
 from app.core.exceptions import TooManyRequestsException
@@ -13,7 +14,12 @@ class RateLimiter:
     async def check(key: str, max_requests: int, window_seconds: int) -> None:
         try:
             r = await get_redis()
-            now = int(time.time())
+            # Float timestamp preserves sub-second ordering; a unique member
+            # per hit means two requests in the same instant both count
+            # (sorted-set members are unique, so a bare int-second member
+            # would collapse an entire burst into one entry and let it slip
+            # past the limiter).
+            now = time.time()
             window_start = now - window_seconds
 
             await r.zremrangebyscore(key, 0, window_start)
@@ -22,7 +28,8 @@ class RateLimiter:
             if count >= max_requests:
                 raise TooManyRequestsException()
 
-            await r.zadd(key, {str(now): now})
+            member = f"{now}:{uuid.uuid4()}"
+            await r.zadd(key, {member: now})
             await r.expire(key, window_seconds)
         except TooManyRequestsException:
             raise

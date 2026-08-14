@@ -23,7 +23,7 @@ from app.contributions.payout import (
     evaluate_payout_eligibility,
 )
 from app.wallet.repository import get_default_wallet
-from app.wallet.service import credit_wallet
+from app.wallet.service import restore_wallet, suspend_wallet
 from app.wallet.balances import wallet_balance
 from app.contributions.tests.conftest import make_plan, make_user, pay_all_cycle
 
@@ -34,16 +34,6 @@ AMOUNT_MINOR = 20000
 
 async def _cycle1_payout(db, circle, cycle):
     return await repository.get_payout_of_cycle(db, cycle.id)
-
-
-async def _fund_wallet(db, user_id, amount_minor=AMOUNT_MINOR):
-    await credit_wallet(
-        db,
-        user_id=user_id,
-        amount_kobo=amount_minor,
-        currency="NGN",
-        idempotency_key=f"test-fund-{user_id}-{amount_minor}",
-    )
 
 
 async def test_full_funding_enables_payout_and_transfers(db):
@@ -67,10 +57,6 @@ async def test_full_funding_enables_payout_and_transfers(db):
     recipients = {a.recipient_membership_id for a in allocations}
     assert recipients == {payout.membership_id}
     assert all(a.contributor_membership_id != payout.membership_id for a in allocations)
-
-    # Fund every member's own wallet (mirrors contribution payments).
-    for m in memberships:
-        await _fund_wallet(db, m.user_id)
 
     initiated = await initiate_payout(db, payout_id=payout.id)
     assert initiated == PAYOUT_READY_FOR_COMPLETION
@@ -130,7 +116,7 @@ async def _member_user(db, membership_id):
     return member.user_id
 
 
-async def test_insufficient_funds_partial_failure_then_retry(db):
+async def test_partial_failure_then_retry_converges(db):
     users = [await make_user(db, f"R{i}") for i in range(3)]
     circle, memberships = await make_plan(db, users, amount=AMOUNT)
     cycle1 = (await repository.list_cycles(db, circle.id))[0]
@@ -138,10 +124,20 @@ async def test_insufficient_funds_partial_failure_then_retry(db):
     await db.commit()
 
     payout = await _cycle1_payout(db, circle, cycle1)
-    # Only one contributor is funded; the other fails with insufficient funds.
     allocations = await repository.list_payout_allocations(db, payout.id)
-    funded = allocations[0]
-    await _fund_wallet(db, await _member_user(db, funded.contributor_membership_id))
+    assert len(allocations) == 2
+
+    # Suspend one contributor's wallet so its hold capture fails while the
+    # other contributor's capture succeeds (partial execution).
+    suspended_membership = next(
+        a for a in allocations if a.contributor_membership_id != memberships[0].id
+    ).contributor_membership_id
+    suspended_user_id = await _member_user(db, suspended_membership)
+    suspended_wallet = await get_default_wallet(db, suspended_user_id, "NGN")
+    await suspend_wallet(
+        db, suspended_wallet.id, actor_user_id=users[0].id, reason="test suspension"
+    )
+    await db.flush()
 
     status = await initiate_payout(db, payout_id=payout.id)
     assert status == PAYOUT_PARTIALLY_EXECUTED
@@ -152,9 +148,11 @@ async def test_insufficient_funds_partial_failure_then_retry(db):
     assert ALLOCATION_SUCCEEDED in statuses
     assert ALLOCATION_FAILED in statuses
 
-    # Fund the missing contributor and retry: converges to completion.
-    failed = next(a for a in allocations if a.status == ALLOCATION_FAILED)
-    await _fund_wallet(db, await _member_user(db, failed.contributor_membership_id))
+    # Restore the wallet and retry: converges to completion.
+    await restore_wallet(
+        db, suspended_wallet.id, actor_user_id=users[0].id, reason="test restore"
+    )
+    await db.flush()
     await process_payout(db, payout_id=payout.id)
     await db.commit()
 
@@ -162,4 +160,7 @@ async def test_insufficient_funds_partial_failure_then_retry(db):
     assert payout.status == PAYOUT_COMPLETED
     allocations = await repository.list_payout_allocations(db, payout.id)
     assert all(a.status == ALLOCATION_SUCCEEDED for a in allocations)
+    assert await reconciliation.reconcile_circle(db, circle.id, include_payouts=True) == {
+        "violations": []
+    }
     await db.commit()

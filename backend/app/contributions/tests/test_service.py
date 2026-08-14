@@ -147,12 +147,28 @@ async def test_replay_absorbs_same_event_id(db):
     obligation = next(o for o in obligations if o.membership_id == memberships[0].id)
 
     from app.contributions.service import create_obligation_payment_intent
+    from app.wallet.service import credit_wallet
 
     intent, _ = await create_obligation_payment_intent(
         db, obligation_id=obligation.id, user_id=memberships[0].user_id
     )
     await db.flush()
     event_id = str(uuid.uuid4())
+    # Simulate the payments bridge funding the member's wallet before the
+    # contribution subscriber consumes the payment.succeeded event.
+    await credit_wallet(
+        db,
+        user_id=memberships[0].user_id,
+        amount_kobo=obligation.amount_minor,
+        currency=obligation.currency,
+        reference_type="payment_intent",
+        reference_id=intent.id,
+        description="Test wallet funding",
+        correlation_id=event_id,
+        idempotency_key=f"payment:{intent.id}:fund",
+        created_by=memberships[0].user_id,
+    )
+    await db.flush()
     first = await apply_succeeded_payment(
         db,
         event_id=event_id,

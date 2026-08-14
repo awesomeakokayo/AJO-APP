@@ -120,12 +120,17 @@ async def drain_loop(interval_seconds: float = 5.0) -> None:
 
 
 def drain_outbox_task() -> int:
-    """Celery beat target: drains the outbox every 5 seconds."""
+    """Celery beat target: drains the outbox every 5 seconds.
+
+    Runs under a loop-scoped engine: asyncpg connections are bound to the event
+    loop that created them, and reusing the API-loop-owned pool from a Celery
+    worker loop raises "attached to a different loop".
+    """
     import asyncio
-    from app.db.base import async_session_factory
+    from app.db.base import scoped_session
 
     async def _drain():
-        async with async_session_factory() as session:
+        async with scoped_session() as session:
             count = await drain_batch(session)
             await session.commit()
             return count

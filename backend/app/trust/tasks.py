@@ -18,11 +18,11 @@ def _run_async(coro_factory):
 
 @celery_app.task(bind=True, max_retries=3, default_retry_delay=30, acks_late=True)
 def recalculate_trust_task(self, user_id: str, correlation_id: str | None = None) -> int:
-    from app.db.base import async_session_factory
+    from app.db.base import scoped_session
     from app.trust.service import recalculate_trust
 
     async def _recalc():
-        async with async_session_factory() as session:
+        async with scoped_session() as session:
             level = await recalculate_trust(user_id, session, trigger_event_id=correlation_id)
             await session.commit()
             return level
@@ -42,12 +42,12 @@ def nightly_recalculate_trust_task(self) -> int:
 
     from sqlalchemy import select
 
-    from app.db.base import async_session_factory
+    from app.db.base import scoped_session
     from app.trust.service import recalculate_trust
     from app.users.models import TrustProfile
 
     async def _nightly():
-        async with async_session_factory() as session:
+        async with scoped_session() as session:
             result = await session.execute(
                 select(TrustProfile.user_id).order_by(TrustProfile.user_id)
             )
@@ -56,7 +56,7 @@ def nightly_recalculate_trust_task(self) -> int:
         count = 0
         for uid in user_ids:
             try:
-                async with async_session_factory() as session:
+                async with scoped_session() as session:
                     await recalculate_trust(uid, session)
                     await session.commit()
                     count += 1

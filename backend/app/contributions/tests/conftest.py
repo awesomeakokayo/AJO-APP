@@ -87,16 +87,32 @@ async def make_plan(
 async def pay_obligation(
     session, obligation, user_id, amount_minor: int | None = None, event_id: str | None = None
 ):
-    """Create the contribution payment intent and confirm a payment."""
+    """Create the contribution payment intent, fund the member's wallet as the
+    payments bridge would, then confirm a payment (which encumbers the funds)."""
     from app.contributions.service import apply_succeeded_payment, create_obligation_payment_intent
+    from app.wallet.service import credit_wallet
 
     intent, _ = await create_obligation_payment_intent(
         session, obligation_id=obligation.id, user_id=user_id
     )
     await session.flush()
+    event_id = event_id or str(uuid.uuid4())
+    await credit_wallet(
+        session,
+        user_id=user_id,
+        amount_kobo=amount_minor or obligation.amount_minor,
+        currency=obligation.currency,
+        reference_type="payment_intent",
+        reference_id=intent.id,
+        description="Test wallet funding",
+        correlation_id=event_id,
+        idempotency_key=f"payment:{intent.id}:fund",
+        created_by=user_id,
+    )
+    await session.flush()
     return await apply_succeeded_payment(
         session,
-        event_id=event_id or str(uuid.uuid4()),
+        event_id=event_id,
         payment_intent_id=intent.id,
         amount_minor=amount_minor or obligation.amount_minor,
         currency=obligation.currency,

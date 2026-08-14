@@ -57,15 +57,19 @@ def diversify(
     diversified = []
     skipped = []
 
+    def organizer_key(circle: CircleFeatureProfile) -> str:
+        # Real organizer id when available; fall back to circle_id only when
+        # the profile was built without organizer context (never the case for
+        # DB-sourced profiles, but keeps callers/decorators safe).
+        return str(circle.organizer_id) if circle.organizer_id is not None else str(circle.circle_id)
+
     for match_result, circle in ranked:
         if len(diversified) >= max_results:
             skipped.append((match_result, circle, "max_results_reached"))
             continue
 
         # Organizer diversity
-        org_id = str(circle.circle_id)  # We don't have organizer_id here
-        # In real impl, we'd pass organizer_id from circle
-        # For now, use circle_id as proxy (each circle unique org)
+        org_id = organizer_key(circle)
         org_count = org_counts.get(org_id, 0)
         if org_count >= max_per_org:
             skipped.append((match_result, circle, f"organizer_limit_{max_per_org}"))
@@ -97,7 +101,7 @@ def diversify(
             if len(diversified) >= max_results:
                 break
             # Relax: only enforce organizer limit
-            org_id = str(circle.circle_id)
+            org_id = organizer_key(circle)
             if org_counts.get(org_id, 0) < max_per_org:
                 org_counts[org_id] = org_counts.get(org_id, 0) + 1
                 diversified.append((match_result, circle))
