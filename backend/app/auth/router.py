@@ -4,6 +4,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.auth.dependencies import require_active_user
 from app.auth.models import User
 from app.auth.schemas import (
+    AddEmailRequest,
+    AddEmailResponse,
     ChangePinRequest,
     LoginRequest,
     RefreshRequest,
@@ -15,6 +17,7 @@ from app.auth.schemas import (
     VerifyOTPRequest,
 )
 from app.auth.service import (
+    add_email,
     change_pin,
     confirm_pin_reset,
     login,
@@ -69,6 +72,21 @@ async def verify_email_endpoint(
     await rate_limiter.check_account(str(body.user_id), "otp_verify")
     user = await verify_email(body.user_id, body.otp, session)
     return {"status": user.status, "email_verified": True}
+
+
+@router.post("/email", response_model=AddEmailResponse)
+async def add_email_endpoint(
+    body: AddEmailRequest,
+    user: User = Depends(require_active_user),
+    session: AsyncSession = Depends(get_session),
+):
+    """Attach an email to an account (phone-first onboarding completes later)."""
+    await rate_limiter.check_account(str(user.id), "otp_request")
+    await add_email(user.id, body.email, session)
+    return AddEmailResponse(
+        email=body.email.strip().lower(),
+        message="OTP sent to email",
+    )
 
 
 @router.post("/resend-otp")

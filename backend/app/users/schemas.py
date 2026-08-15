@@ -33,7 +33,8 @@ class UserProfileResponse(BaseModel):
     id: uuid.UUID
     full_name: str
     phone: str
-    email: str
+    # Phone-first accounts may have no email until they add one in Settings.
+    email: str | None
     phone_verified_at: datetime | None
     email_verified_at: datetime | None
     status: str

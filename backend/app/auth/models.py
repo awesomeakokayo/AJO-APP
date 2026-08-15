@@ -25,7 +25,10 @@ class User(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     full_name = Column(String(255), nullable=False)
     phone = Column(String(20), unique=True, nullable=False, index=True)
-    email = Column(String(255), unique=True, nullable=False, index=True)
+    # Optional: phone-first registration means an account can exist without an
+    # email. It is added later from Settings and verified via OTP. The unique
+    # index stays; Postgres permits multiple NULLs.
+    email = Column(String(255), unique=True, nullable=True, index=True)
     phone_verified_at = Column(DateTime(timezone=True), nullable=True)
     email_verified_at = Column(DateTime(timezone=True), nullable=True)
     status = Column(

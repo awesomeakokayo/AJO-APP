@@ -577,7 +577,9 @@ async def redeem_invitation(
         invitation.status = "expired"
         await db.flush()
         raise InvitationExpired("This invitation code has expired")
-    if invitation.invitee_email and invitation.invitee_email != user.email.lower():
+    # user.email is optional (phone-first accounts); an email-bound invite can
+    # only be redeemed by a user who actually has that email.
+    if invitation.invitee_email and (user.email or "").lower() != invitation.invitee_email:
         raise InvitationNotFound("Invitation was not issued to this email")
 
     if circle.organizer_id == user.id:

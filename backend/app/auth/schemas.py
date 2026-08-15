@@ -7,7 +7,9 @@ from pydantic import BaseModel, EmailStr, Field
 class RegisterRequest(BaseModel):
     full_name: str = Field(..., min_length=1, max_length=255)
     phone: str = Field(..., min_length=7, max_length=20)
-    email: EmailStr
+    # Phone-first registration: email is optional. Accounts without an email
+    # add (and verify) one later from Settings via POST /auth/email.
+    email: EmailStr | None = None
     pin: str = Field(..., min_length=4, max_length=6)
 
 
@@ -15,8 +17,17 @@ class RegisterResponse(BaseModel):
     user_id: uuid.UUID
     full_name: str
     phone: str
-    email: str
+    email: str | None
     status: str
+
+
+class AddEmailRequest(BaseModel):
+    email: EmailStr
+
+
+class AddEmailResponse(BaseModel):
+    email: str
+    message: str
 
 
 class VerifyOTPRequest(BaseModel):
@@ -64,7 +75,7 @@ class UserResponse(BaseModel):
     id: uuid.UUID
     full_name: str
     phone: str
-    email: str
+    email: str | None
     phone_verified_at: datetime | None
     email_verified_at: datetime | None
     status: str

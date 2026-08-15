@@ -53,12 +53,16 @@ Every stateful entity has a fixed set of valid states and legal transitions enfo
 
 ### User
 ```
-pending_verification ──(phone + email verified)──▶ active
+pending_verification ──(phone verified)──▶ active   # phone-first onboarding
 active ──(admin action / fraud)──▶ suspended
 suspended ──(admin review)──▶ active
 active | suspended ──(confirmed fraud)──▶ banned [terminal]
 active ──(user request)──▶ deactivated
 ```
+Registration is **phone-first**: an account is created with name + phone +
+PIN (email optional), and verifying the phone OTP alone activates it. Email
+is an optional security addition attached later from Settings via
+`POST /auth/email` and verified with the ordinary email OTP flow.
 
 ### Device
 ```
@@ -88,8 +92,9 @@ On re-verification, a **new** Verification record is inserted — existing verif
 
 | Method | Path | Description |
 |---|---|---|
-| POST | `/auth/register` | Create account (name, phone, email, PIN) |
-| POST | `/auth/verify-phone` | Confirm phone via OTP |
+| POST | `/auth/register` | Create account (name, phone, PIN; email optional) |
+| POST | `/auth/verify-phone` | Confirm phone via OTP (activates the account) |
+| POST | `/auth/email` | Attach an email to an account (Settings) — dispatches OTP |
 | POST | `/auth/verify-email` | Confirm email via OTP |
 | POST | `/auth/resend-otp` | Resend OTP (rate-limited) |
 | POST | `/auth/login` | Authenticate, get JWT pair + device tracking |

@@ -88,6 +88,55 @@ async def test_register_creates_audit_log(session: AsyncSession):
 
 
 @pytest.mark.asyncio
+async def test_register_phone_first_without_email(session: AsyncSession):
+    """Phone-first onboarding: no email required at registration."""
+    user = await register(
+        full_name="Phone First",
+        phone="+2348012345682",
+        email=None,
+        pin="1234",
+        ip_address=None,
+        request_id=None,
+        session=session,
+    )
+    assert user.email is None
+    assert user.status == "pending_verification"
+
+    # Only the phone Verification row is created (no email row to verify).
+    from app.auth.models import Verification
+
+    rows = (
+        await session.execute(select(Verification).where(Verification.user_id == user.id))
+    ).scalars().all()
+    assert [r.verification_type for r in rows] == ["phone"]
+
+
+@pytest.mark.asyncio
+async def test_verify_phone_activates_without_email(session: AsyncSession):
+    """A verified phone alone activates the account (email never blocks entry)."""
+    from app.auth.service import verify_phone
+    from app.core.redis_client import get_redis
+
+    user = await register(
+        full_name="Phone First Active",
+        phone="+2348012345683",
+        email=None,
+        pin="1234",
+        ip_address=None,
+        request_id=None,
+        session=session,
+    )
+    await session.flush()
+
+    r = await get_redis()
+    otp = await r.get(f"otp:phone_verify:{user.id}")
+    assert otp is not None
+
+    result = await verify_phone(user.id, otp, session)
+    assert result.status == "active"
+
+
+@pytest.mark.asyncio
 async def test_register_duplicate_phone_raises(session: AsyncSession):
     await register(
         full_name="First",

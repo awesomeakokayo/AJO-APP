@@ -90,25 +90,37 @@ async def _get_user_roles(user_id, session: AsyncSession) -> list[str]:
 async def register(
     full_name: str,
     phone: str,
-    email: str,
+    email: str | None,
     pin: str,
     ip_address: str | None,
     request_id: str | None,
     session: AsyncSession,
 ) -> User:
+    """Create an account (phone-first).
+
+    Email is optional at registration: a phone + PIN is enough to create the
+    account, and phone verification alone activates it. When an email IS
+    provided here, it is stored and a verification OTP is dispatched, but the
+    account never blocks on it. Users without an email add one later via
+    ``add_email`` (Settings).
+    """
     existing_phone = await session.execute(select(User).where(User.phone == phone))
     if existing_phone.scalar_one_or_none():
         raise ConflictException("Phone number already registered")
 
-    existing_email = await session.execute(select(User).where(User.email == email))
-    if existing_email.scalar_one_or_none():
-        raise ConflictException("Email already registered")
+    normalized_email = (email or "").strip().lower() or None
+    if normalized_email:
+        existing_email = await session.execute(
+            select(User).where(User.email == normalized_email)
+        )
+        if existing_email.scalar_one_or_none():
+            raise ConflictException("Email already registered")
 
     now = datetime.now(timezone.utc)
     user = User(
         full_name=full_name,
         phone=phone,
-        email=email,
+        email=normalized_email,
         status="pending_verification",
         created_at=now,
         updated_at=now,
@@ -131,13 +143,21 @@ async def register(
     )
     session.add(trust_profile)
 
-    for vtype in ("phone", "email"):
-        verification = Verification(
+    session.add(
+        Verification(
             user_id=user.id,
-            verification_type=vtype,
+            verification_type="phone",
             status="not_started",
         )
-        session.add(verification)
+    )
+    if normalized_email:
+        session.add(
+            Verification(
+                user_id=user.id,
+                verification_type="email",
+                status="not_started",
+            )
+        )
 
     audit = AuditLog(
         user_id=user.id,
@@ -147,7 +167,7 @@ async def register(
         + '", "phone": "'
         + phone
         + '", "email": "'
-        + email
+        + (normalized_email or "")
         + '"}',
         ip_address=ip_address,
         request_id=request_id,
@@ -157,20 +177,29 @@ async def register(
     await session.flush()
 
     phone_otp = await _generate_otp(str(user.id), "phone_verify")
-    email_otp = await _generate_otp(str(user.id), "email_verify")
+    from app.auth.providers.otp_provider import dispatch_otp
+
     if settings.otp_console_echo:
         logger.info(
-            "OTP for user %s — phone: %s, email: %s",
+            "OTP for user %s — phone: %s",
             user.id,
             phone_otp,
-            email_otp,
             extra={"correlation_id": request_id},
         )
-    from app.auth.providers.otp_provider import dispatch_otp
-    from app.auth.providers.email_provider import dispatch_email_otp
-
     await dispatch_otp(phone, phone_otp)
-    await dispatch_email_otp(user.email, email_otp)
+
+    if normalized_email:
+        email_otp = await _generate_otp(str(user.id), "email_verify")
+        if settings.otp_console_echo:
+            logger.info(
+                "OTP for user %s — email: %s",
+                user.id,
+                email_otp,
+                extra={"correlation_id": request_id},
+            )
+        from app.auth.providers.email_provider import dispatch_email_otp
+
+        await dispatch_email_otp(normalized_email, email_otp)
 
     return user
 
@@ -192,7 +221,10 @@ async def verify_phone(user_id: uuid.UUID, otp: str, session: AsyncSession) -> U
         .values(status="verified", verified_at=datetime.now(timezone.utc))
     )
 
-    if user.phone_verified_at and user.email_verified_at:
+    # Phone-first activation: a verified phone alone activates the account.
+    # Email is optional and added later from Settings, so it must never block
+    # entry into the app.
+    if user.status == "pending_verification":
         user.status = "active"
 
     user.updated_at = datetime.now(timezone.utc)
@@ -271,8 +303,11 @@ async def resend_otp(user_id: uuid.UUID, verification_type: str, session: AsyncS
 
     if verification_type == "phone" and user.phone_verified_at:
         raise BadRequestException("Phone already verified")
-    if verification_type == "email" and user.email_verified_at:
-        raise BadRequestException("Email already verified")
+    if verification_type == "email":
+        if not user.email:
+            raise BadRequestException("No email address on this account")
+        if user.email_verified_at:
+            raise BadRequestException("Email already verified")
 
     purpose = f"{verification_type}_verify"
     otp = await _generate_otp(str(user.id), purpose)
@@ -292,6 +327,78 @@ async def resend_otp(user_id: uuid.UUID, verification_type: str, session: AsyncS
         from app.auth.providers.email_provider import dispatch_email_otp
 
         await dispatch_email_otp(recipient, otp)
+
+
+async def add_email(
+    user_id: uuid.UUID,
+    email: str,
+    session: AsyncSession,
+) -> User:
+    """Attach (or replace) an email on an existing account from Settings.
+
+    Phone-first accounts start with no email; this is the path they use to
+    add one as an optional security/account addition. The new address is
+    stored unverified, an email Verification row is upserted, and a fresh OTP
+    is dispatched. Verifying it later is the ordinary /auth/verify-email flow.
+
+    Re-adding the same address that is already verified is rejected; re-adding
+    the same unverified address just re-dispatches the OTP (idempotent retry).
+    """
+    result = await session.execute(select(User).where(User.id == user_id))
+    user = result.scalar_one_or_none()
+    if not user:
+        raise NotFoundException("User not found")
+
+    normalized = email.strip().lower()
+
+    if user.email and user.email.lower() == normalized and user.email_verified_at:
+        raise BadRequestException("Email is already verified on this account")
+
+    if not (user.email and user.email.lower() == normalized and not user.email_verified_at):
+        # New or different address: claim it (uniqueness) and store it.
+        existing = await session.execute(select(User).where(User.email == normalized))
+        other = existing.scalar_one_or_none()
+        if other and other.id != user.id:
+            raise ConflictException("Email already registered")
+
+        user.email = normalized
+        user.email_verified_at = None
+        user.updated_at = datetime.now(timezone.utc)
+
+        vrow = await session.execute(
+            select(Verification).where(
+                Verification.user_id == user.id,
+                Verification.verification_type == "email",
+            )
+        )
+        verification = vrow.scalar_one_or_none()
+        if verification is None:
+            session.add(
+                Verification(
+                    user_id=user.id,
+                    verification_type="email",
+                    status="not_started",
+                )
+            )
+        else:
+            verification.status = "not_started"
+            verification.verified_at = None
+
+        audit = AuditLog(
+            user_id=user.id,
+            action="user.email_added",
+            metadata_=f'{{"email": "{normalized}"}}',
+        )
+        session.add(audit)
+        await session.flush()
+
+    otp = await _generate_otp(str(user.id), "email_verify")
+    if settings.otp_console_echo:
+        logger.info("OTP for user %s — email: %s", user.id, otp)
+    from app.auth.providers.email_provider import dispatch_email_otp
+
+    await dispatch_email_otp(normalized, otp)
+    return user
 
 
 async def login(

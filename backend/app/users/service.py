@@ -51,7 +51,10 @@ async def recalculate_trust_level(user_id: uuid.UUID, session: AsyncSession) -> 
     user_result = await session.execute(select(User).where(User.id == user_id))
     user = user_result.scalar_one_or_none()
 
-    if user and user.phone_verified_at and user.email_verified_at:
+    # Phone-first onboarding: a verified phone is the entry credential, so it
+    # alone floors the trust level at 1. Email (optional, added later) no
+    # longer gates the base level.
+    if user and user.phone_verified_at:
         base = 1
     else:
         base = 0
