@@ -1,0 +1,143 @@
+/**
+ * AJO DESIGN SYSTEM — DESIGN TOKENS
+ * Derived strictly from the approved Ajo brand identity specification
+ */
+
+:root {
+  /* ==========================================================================
+     01. COLOR PALETTE: DÚDÚ (Indigo — Structural Authority)
+     ========================================================================== */
+  --dudu-900: #10142A; /* Primary text on light, dark-mode base */
+  --dudu-700: #1C2547; /* Brand indigo — nav, structural headers, primary surfaces */
+  --dudu-500: #3B4670; /* Secondary text, muted UI */
+  --dudu-300: #8890AC; /* Placeholder text, subtle icons */
+  --dudu-100: #E4E6EF; /* Dividers, quiet section backgrounds */
+
+  /* ==========================================================================
+     02. COLOR PALETTE: PUPA (Osun/Rust — Active Movement)
+     ========================================================================== */
+  --pupa-700: #8A3A1E; /* Pressed state */
+  --pupa-600: #B84E27; /* Primary action / CTA (clears AA 5.29:1 with white) */
+  --pupa-400: #D97C4C; /* Hover state */
+  --pupa-200: #F0C3A8; /* Badges, tags */
+  --pupa-100: #FBEAE0; /* Alert / callout background */
+
+  /* ==========================================================================
+     03. COLOR PALETTE: FUNFUN (Chalk/Cream — Tactile Warm Surface)
+     ========================================================================== */
+  --funfun-50: #FBF8F1;  /* App background / warm cream */
+  --funfun-100: #F4EEE0; /* Card / surface */
+  --funfun-200: #EAE0CA; /* Secondary surface, borders */
+  --funfun-400: #D2C4A2; /* Dividers on cream, disabled fields */
+
+  /* ==========================================================================
+     04. COLOR PALETTE: ALAARI (Purple — Expressive Voice / Milestone Scarcity)
+     ========================================================================== */
+  --alaari-700: #5B1E42; /* Milestones, completed collective cycles, hero moments */
+  --alaari-500: #7B3160; /* Rare secondary expressive accent */
+  --alaari-100: #F2E1EC; /* Soft wash behind milestone callouts — sparingly */
+
+  /* ==========================================================================
+     05. SEMANTIC ALIASES
+     ========================================================================== */
+  --bg-primary: var(--funfun-50);
+  --bg-surface: var(--funfun-100);
+  --bg-surface-elevated: #FFFFFF;
+  --bg-muted: var(--funfun-200);
+  --bg-dark: var(--dudu-900);
+  --bg-dark-surface: var(--dudu-700);
+
+  --text-primary: var(--dudu-900);
+  --text-secondary: var(--dudu-500);
+  --text-muted: var(--dudu-300);
+  --text-on-dark: var(--funfun-50);
+  --text-on-dark-muted: var(--dudu-300);
+
+  --border-subtle: var(--funfun-200);
+  --border-strong: var(--funfun-400);
+  --border-dark: rgba(228, 230, 239, 0.15);
+
+  --action-primary: var(--pupa-600);
+  --action-hover: var(--pupa-400);
+  --action-pressed: var(--pupa-700);
+
+  --milestone-primary: var(--alaari-700);
+  --milestone-subtle: var(--alaari-100);
+
+  /* ==========================================================================
+     06. TYPOGRAPHY TOKENS
+     ========================================================================== */
+  --font-display: 'Clash Display', 'Syne', 'Cabinet Grotesk', -apple-system, sans-serif;
+  --font-body: 'Clash Grotesk', 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+
+  /* Fluid typography scale using CSS clamp */
+  --text-hero: clamp(2.75rem, 5.5vw + 1rem, 5.25rem);
+  --text-h1: clamp(2.25rem, 4vw + 0.75rem, 3.75rem);
+  --text-h2: clamp(1.75rem, 3vw + 0.5rem, 2.75rem);
+  --text-h3: clamp(1.35rem, 2vw + 0.25rem, 2rem);
+  --text-intro: clamp(1.15rem, 1.25vw + 0.5rem, 1.5rem);
+  --text-body: clamp(0.95rem, 0.4vw + 0.8rem, 1.125rem);
+  --text-sm: 0.875rem;
+  --text-xs: 0.75rem;
+
+  /* Line Heights */
+  --lh-tight: 1.08;
+  --lh-heading: 1.2;
+  --lh-body: 1.6;
+  --lh-relaxed: 1.75;
+
+  /* Letter Spacing */
+  --tracking-tight: -0.03em;
+  --tracking-heading: -0.02em;
+  --tracking-normal: 0;
+  --tracking-wide: 0.05em;
+  --tracking-widest: 0.12em;
+
+  /* ==========================================================================
+     07. GEOMETRY, GRID & SPACING
+     ========================================================================== */
+  --container-max: 1280px;
+  --container-wide: 1400px;
+  --container-editorial: 960px;
+  --container-compact: 720px;
+
+  --space-xs: 0.25rem;
+  --space-sm: 0.5rem;
+  --space-md: 1rem;
+  --space-lg: 1.5rem;
+  --space-xl: 2rem;
+  --space-2xl: 3rem;
+  --space-3xl: 4.5rem;
+  --space-4xl: 6rem;
+  --space-5xl: 8rem;
+
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+
+  /* Border Radius (Restrained & Deliberate) */
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-full: 9999px;
+
+  /* ==========================================================================
+     08. TRANSITIONS & TIMING
+     ========================================================================== */
+  --ease-out-quad: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --ease-in-out-cubic: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-ajo: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --duration-fast: 150ms;
+  --duration-normal: 280ms;
+  --duration-slow: 450ms;
+  --duration-deliberate: 700ms;
+
+  /* ==========================================================================
+     09. CELL SYSTEM SIGNATURE DIMENSIONS
+     ========================================================================== */
+  --cell-size-hero: clamp(28px, 3.5vw, 44px);
+  --cell-size-dashboard: 32px;
+  --cell-size-lg: 80px;
+  --cell-stroke: 2px;
+}

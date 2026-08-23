@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ajo — Infrastructure for Collective Financial Trust</title>
+  
+  <!-- SEO & Social Metadata -->
+  <meta name="description" content="Ajo gives collective money a shared structure — so everyone can see what’s committed, what’s complete, and where the circle stands.">
+  <meta name="keywords" content="Ajo, collective financial trust, savings circles, ROSCA, rotating savings, fintech infrastructure, community finance">
+  <meta property="og:title" content="Ajo — Infrastructure for Collective Financial Trust">
+  <meta property="og:description" content="Know where everyone stands. Structure, visibility, and accountability for shared financial commitments.">
+  <meta property="og:type" content="website">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Ajo — Collective Financial Trust">
+  <meta name="twitter:description" content="Trust already exists. Ajo gives it somewhere to live.">
+
+  <!-- Favicon SVG -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2310142A'/><rect x='8' y='8' width='16' height='16' rx='2' fill='%23B84E27'/></svg>">
+
+  <!-- Master Stylesheet -->
+  <link rel="stylesheet" href="./styles/main.css">
+</head>
+<body class="site-wrapper">
+
+  <!-- ==========================================================================
+       SITE HEADER & NAVIGATION
+       ========================================================================== -->
+  <header class="site-header" role="banner">
+    <div class="container container-wide">
+      <div class="nav-inner">
+        <!-- Brand Logo -->
+        <a href="#hero" class="brand-logo" aria-label="Ajo Home">
+          <span>Ajo</span>
+          <span class="brand-logo-dot" aria-hidden="true"></span>
+        </a>
+
+        <!-- Desktop Menu -->
+        <nav class="nav-menu" role="navigation" aria-label="Primary Navigation">
+          <a href="#how-it-works" class="nav-link">How it works</a>
+          <a href="#cell-system" class="nav-link">The System</a>
+          <a href="#product-preview" class="nav-link">Product</a>
+          <a href="#relationships" class="nav-link">Our Thinking</a>
+          <a href="#" class="nav-link" data-open-investor-drawer>For Investors</a>
+        </nav>
+
+        <!-- Header Actions -->
+        <div class="nav-actions">
+          <button type="button" class="btn btn-secondary" data-open-investor-drawer>
+            For Investors
+          </button>
+          <button type="button" class="btn btn-primary" data-open-community-modal>
+            Join early community
+          </button>
+          <button type="button" class="mobile-toggle-btn" id="mobile-menu-toggle" aria-label="Toggle navigation menu" aria-expanded="false">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Drawer Menu -->
+    <div class="mobile-nav-drawer" id="mobile-nav-drawer">
+      <ul class="mobile-nav-links">
+        <li><a href="#how-it-works" class="nav-link">How it works</a></li>
+        <li><a href="#cell-system" class="nav-link">The System</a></li>
+        <li><a href="#product-preview" class="nav-link">Product</a></li>
+        <li><a href="#relationships" class="nav-link">Our Thinking</a></li>
+        <li><a href="#" class="nav-link" data-open-investor-drawer>For Investors</a></li>
+      </ul>
+      <button type="button" class="btn btn-primary" style="width: 100%;" data-open-community-modal>
+        Join early community
+      </button>
+    </div>
+  </header>
+
+  <main role="main">
+
+    <!-- ==========================================================================
+         SECTION 01 — HERO SECTION
+         ========================================================================== -->
+    <section class="hero-section" id="hero">
+      <div class="container container-wide">
+        <div class="hero-layout">
+          <!-- Copy Column -->
+          <div class="hero-copy reveal-on-scroll">
+            <div class="eyebrow eyebrow-accent">
+              <span class="badge-dot"></span>
+              Collective Financial Trust
+            </div>
+            <h1 class="hero-headline">
+              Money works differently when people trust each other.
+            </h1>
+            <p class="hero-subtext">
+              Ajo gives collective money a shared structure — so everyone can see what’s committed, what’s complete, and where the circle stands.
+            </p>
+            <div class="hero-cta-group">
+              <button type="button" class="btn btn-primary" data-open-community-modal>
+                Join the early community
+                <span class="icon-arrow" aria-hidden="true">→</span>
+              </button>
+              <a href="#how-it-works" class="btn btn-secondary">
+                See how Ajo works
+              </a>
+            </div>
+            <div class="hero-status-note">
+              <span class="hero-status-indicator"></span>
+              <span>Currently in development • Early community access now open</span>
+            </div>
+          </div>
+
+          <!-- Interactive Visual Column -->
+          <div class="hero-visual-col reveal-on-scroll stagger-1">
+            <div class="hero-visual-frame">
+              <div class="hero-visual-header">
+                <div>
+                  <div class="hero-visual-title">The Collective Commitment Field</div>
+                  <div class="metadata-label">24-Cell Mutual Ledger Matrix</div>
+                </div>
+                <span class="badge badge-pupa">
+                  <span class="badge-dot"></span>
+                  Live State
+                </span>
+              </div>
+
+              <!-- 24-Cell Interactive Grid -->
+              <div class="hero-cells-container" id="hero-cells-grid" aria-label="Interactive commitment grid">
+                <!-- Generated dynamically by cell-system.js -->
+              </div>
+
+              <div class="hero-visual-footer">
+                <span class="hero-live-state-tag" id="hero-state-tag">
+                  Click or hover any cell to inspect commitment state
+                </span>
+                <span class="metadata-label">1 Member × 1 Period</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <hr class="section-divider">
+
+    <!-- ==========================================================================
+         SECTION 02 — WHAT AJO ACTUALLY IS
+         ========================================================================== -->
+    <section class="section section-cream" id="how-it-works">
+      <div class="container">
+        <div class="container-editorial reveal-on-scroll">
+          <div class="eyebrow">
+            <span class="badge-dot"></span>
+            The Problem & The Bridge
+          </div>
+          <h2 class="section-title">
+            Ajo is infrastructure for people who commit money to each other.
+          </h2>
+          <p class="intro-lead" style="margin-top: 1.25rem;">
+            People have always organised money together. Friends save together. Families support one another. Colleagues make commitments and keep each other accountable.
+          </p>
+          <p class="text-editorial" style="margin-top: 1rem; color: var(--pupa-600);">
+            The problem isn't the commitment. It's knowing where everyone stands.
+          </p>
+          <p style="margin-top: 1rem;">
+            Ajo gives those commitments structure, visibility and accountability — without taking the trust out of the people who created it.
+          </p>
+        </div>
+
+        <!-- 3-Part Conceptual Bridge Grid -->
+        <div class="bridge-grid">
+          <!-- Pillar 1 -->
+          <div class="bridge-card reveal-on-scroll stagger-1">
+            <div class="bridge-card-number">01</div>
+            <h3 class="bridge-card-title">People & Trust</h3>
+            <p class="bridge-card-desc">
+              The relationship comes first. Friends, family, and colleagues who already hold relational trust. Ajo does not replace human relationships — it gives them a reliable foundation.
+            </p>
+            <div class="bridge-card-visual">
+              <div class="cells-timeline-row">
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-due"></div>
+                <div class="ajo-cell cell-unfilled"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pillar 2 -->
+          <div class="bridge-card reveal-on-scroll stagger-2">
+            <div class="bridge-card-number">02</div>
+            <h3 class="bridge-card-title">Defined Commitments</h3>
+            <p class="bridge-card-desc">
+              Every commitment has a clear amount, cycle schedule, and deadline. Ambiguity is replaced by structured rules agreed upon by every member of the circle.
+            </p>
+            <div class="bridge-card-visual">
+              <div class="cells-timeline-row">
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-pending"></div>
+                <div class="ajo-cell cell-due"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pillar 3 -->
+          <div class="bridge-card reveal-on-scroll stagger-3">
+            <div class="bridge-card-number">03</div>
+            <h3 class="bridge-card-title">Shared Visibility</h3>
+            <p class="bridge-card-desc">
+              Everyone in the circle sees the same condition at the same time. Who has contributed, who is due, and when payouts execute — verified by a double-entry ledger.
+            </p>
+            <div class="bridge-card-visual">
+              <div class="cells-timeline-row">
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-complete"></div>
+                <div class="ajo-cell cell-complete"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 03 — THE CIRCLE IS THE PRODUCT
+         ========================================================================== -->
+    <section class="section section-dark" id="the-circle">
+      <div class="container container-wide">
+        <div class="container-editorial reveal-on-scroll">
+          <div class="eyebrow eyebrow-accent">
+            <span class="badge-dot"></span>
+            Collective Movement
+          </div>
+          <h2 class="section-title">
+            The circle is the product.
+          </h2>
+          <p class="intro-lead" style="margin-top: 1.25rem;">
+            Ajo brings people into one shared financial commitment — and gives everyone a clear view of how that commitment is moving.
+          </p>
+        </div>
+
+        <div class="circle-product-box reveal-on-scroll stagger-1">
+          <div class="circle-product-header">
+            <div>
+              <div class="metadata-label">Simulated Circle Lifecycle</div>
+              <h3 style="color: var(--funfun-50); margin-top: 0.25rem;">12-Member Monthly Collective</h3>
+            </div>
+            <div class="badge badge-alaari">
+              <span class="badge-dot"></span>
+              Milestone Cycle in Progress
+            </div>
+          </div>
+
+          <!-- 12-Slot Progressive Matrix -->
+          <div class="circle-cycle-matrix">
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M1</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M2</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M3</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M4</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M5</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M6</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M7</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-complete" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M8</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-due" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M9</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-due" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M10</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-pending" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M11</span>
+            </div>
+            <div class="cycle-step-cell">
+              <div class="ajo-cell cell-unfilled" style="width: 100%; height: auto;"></div>
+              <span class="cycle-step-label">M12</span>
+            </div>
+          </div>
+
+          <!-- Insight Pillars -->
+          <div class="circle-product-footer">
+            <div class="circle-stat-item">
+              <div class="circle-stat-title">Commit together.</div>
+              <p class="circle-stat-desc">Each member commits to their designated cycle slot with verified identity and bank rails.</p>
+            </div>
+            <div class="circle-stat-item">
+              <div class="circle-stat-title">Know where everyone stands.</div>
+              <p class="circle-stat-desc">No guessing, no awkward private follow-ups. State changes are visible across the entire group.</p>
+            </div>
+            <div class="circle-stat-item">
+              <div class="circle-stat-title">Move together.</div>
+              <p class="circle-stat-desc">When everyone fulfills their commitment, the whole circle advances to the next rotation.</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="container-editorial" style="margin-top: 3.5rem; text-align: center;">
+          <p class="text-editorial" style="color: var(--funfun-50);">
+            “When everyone can see where the circle stands, trust has somewhere to live.”
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 04 — EVERY COMMITMENT HAS A STATE
+         ========================================================================== -->
+    <section class="section" id="cell-system">
+      <div class="container container-wide">
+        <div class="container-editorial reveal-on-scroll">
+          <div class="eyebrow eyebrow-accent">
+            <span class="badge-dot"></span>
+            The Signature Graphic System
+          </div>
+          <h2 class="section-title">
+            Every commitment has a state.
+          </h2>
+          <p class="intro-lead" style="margin-top: 1.25rem;">
+            Ajo turns the uncertainty around shared money into something everyone can understand. Structure carries meaning before colour does.
+          </p>
+        </div>
+
+        <!-- Interactive State Machine Widget -->
+        <div class="state-machine-wrapper reveal-on-scroll stagger-1">
+          <!-- State Controls Bar -->
+          <div class="state-controls-bar">
+            <div class="state-buttons-group" role="group" aria-label="Commitment state selector">
+              <button type="button" class="state-selector-btn is-selected" data-state-target="unfilled">Unfilled</button>
+              <button type="button" class="state-selector-btn" data-state-target="due">Due</button>
+              <button type="button" class="state-selector-btn" data-state-target="complete">Complete</button>
+              <button type="button" class="state-selector-btn" data-state-target="pending">Pending</button>
+              <button type="button" class="state-selector-btn" data-state-target="missed">Missed</button>
+              <button type="button" class="state-selector-btn" data-state-target="disputed">Disputed</button>
+            </div>
+
+            <!-- Multi-Scale Switcher -->
+            <div class="scale-toggle-group">
+              <button type="button" class="scale-toggle-btn is-selected" id="scale-btn-single">
+                Single Commitment
+              </button>
+              <button type="button" class="scale-toggle-btn" id="scale-btn-collective">
+                Collective View (Zoom Out)
+              </button>
+            </div>
+          </div>
+
+          <!-- Single Scale View (Close Inspection) -->
+          <div class="single-scale-view" id="single-scale-view">
+            <div class="state-viewer-grid">
+              <div class="state-cell-stage">
+                <div class="ajo-cell cell-hero-large" id="transformer-large-cell" data-state="unfilled"></div>
+                <div class="metadata-label" style="margin-top: 1.5rem;">Click cell to advance state</div>
+              </div>
+
+              <div class="state-info-panel">
+                <span class="badge state-info-badge badge-dudu" id="state-info-badge">Unfilled</span>
+                <h3 class="state-info-title" id="state-info-name">Unfilled</h3>
+                <p class="state-info-desc" id="state-info-desc">
+                  Empty structural outline. No completed contribution has occurred yet.
+                </p>
+
+                <div class="state-info-meta-grid">
+                  <div>
+                    <div class="metadata-label">Technical Meaning</div>
+                    <div class="metadata-value" id="state-meta-meaning">Pending schedule initialization or upcoming cycle.</div>
+                  </div>
+                  <div>
+                    <div class="metadata-label">Action Required</div>
+                    <div class="metadata-value" id="state-meta-action">Awaiting member payment window opening.</div>
+                  </div>
+                  <div>
+                    <div class="metadata-label">Structural Geometry</div>
+                    <div class="metadata-value" id="state-meta-structure">Hollow geometric perimeter</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Collective Scale View (Wide-Angle Aggregate) -->
+          <div class="collective-scale-view" id="collective-scale-view">
+            <div class="container-editorial">
+              <h3 style="color: var(--dudu-900);">Collective Circle Health Breakdown</h3>
+              <p>Illustrative aggregate state distribution for a 12-member active savings cycle.</p>
+            </div>
+
+            <div class="collective-breakdown-cards">
+              <div class="breakdown-card">
+                <div class="ajo-cell cell-complete" style="width: 32px; height: 32px; flex-shrink: 0;"></div>
+                <div>
+                  <div class="breakdown-count">8</div>
+                  <div class="metadata-label">Complete (Settled)</div>
+                </div>
+              </div>
+              <div class="breakdown-card">
+                <div class="ajo-cell cell-due" style="width: 32px; height: 32px; flex-shrink: 0;"></div>
+                <div>
+                  <div class="breakdown-count">2</div>
+                  <div class="metadata-label">Due (Approaching)</div>
+                </div>
+              </div>
+              <div class="breakdown-card">
+                <div class="ajo-cell cell-pending" style="width: 32px; height: 32px; flex-shrink: 0;"></div>
+                <div>
+                  <div class="breakdown-count">1</div>
+                  <div class="metadata-label">Pending (Confirming)</div>
+                </div>
+              </div>
+              <div class="breakdown-card">
+                <div class="ajo-cell cell-missed" style="width: 32px; height: 32px; flex-shrink: 0;"></div>
+                <div>
+                  <div class="breakdown-count">1</div>
+                  <div class="metadata-label">Missed (Penalty Active)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 05 — PRODUCT UI SIMULATOR (CIRCLE DASHBOARD)
+         ========================================================================== -->
+    <section class="section section-cream" id="product-preview">
+      <div class="container container-wide">
+        <div class="container-editorial reveal-on-scroll">
+          <div class="eyebrow eyebrow-accent">
+            <span class="badge-dot"></span>
+            Product Interface Architecture
+          </div>
+          <h2 class="section-title">
+            Clarity inside the circle.
+          </h2>
+          <p class="intro-lead" style="margin-top: 1.25rem;">
+            An interface designed around double-entry accounting, verifiable identity, and transparent cycle schedules.
+          </p>
+        </div>
+
+        <!-- Product Dashboard Simulator -->
+        <div class="product-dashboard-container reveal-on-scroll stagger-1">
+          <!-- Topbar -->
+          <div class="dashboard-topbar">
+            <div class="dashboard-circle-meta">
+              <div class="dashboard-circle-name">Ikeja Tech Savings Circle</div>
+              <span class="badge badge-dudu">Cycle 4 of 12</span>
+            </div>
+            <div style="font-size: var(--text-xs); color: var(--dudu-300);">
+              Contribution Pool: <strong style="color: #FFFFFF;" class="numeral-financial">₦600,000 / Cycle</strong>
+            </div>
+          </div>
+
+          <!-- Body Grid -->
+          <div class="dashboard-body-grid">
+            <!-- Main Panel: Members Table -->
+            <div class="dashboard-main-panel">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                <h4 style="font-size: 1.15rem; color: var(--dudu-900);">Circle Members (8 Active)</h4>
+                <span class="metadata-label">Click row to inspect</span>
+              </div>
+
+              <table class="dashboard-members-table">
+                <thead>
+                  <tr>
+                    <th>Member</th>
+                    <th>State</th>
+                    <th>Obligation</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="dashboard-members-tbody">
+                  <!-- Injected by product-ui.js -->
+                </tbody>
+              </table>
+            </div>
+
+            <!-- Side Panel: Live Inspector Card -->
+            <div class="dashboard-side-panel">
+              <div class="member-inspector-card">
+                <div class="inspector-header">
+                  <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div class="member-avatar" id="inspector-member-initials" style="width: 38px; height: 38px; font-size: 0.9rem;">CO</div>
+                    <div>
+                      <div style="font-weight: 700; color: var(--dudu-900);" id="inspector-member-name">Chioma Okonjo</div>
+                      <div class="metadata-label" id="inspector-member-slot">Cycle Position: Slot #4</div>
+                    </div>
+                  </div>
+                  <span class="badge badge-alaari" id="inspector-member-badge">Payout Eligible</span>
+                </div>
+
+                <div style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1.5rem; border-top: 1px solid var(--funfun-200); padding-top: 1.25rem;">
+                  <div>
+                    <div class="metadata-label">Contribution Amount</div>
+                    <div class="numeral-financial" style="font-size: 1.35rem; color: var(--dudu-900);" id="inspector-member-amount">₦50,000</div>
+                  </div>
+                  <div>
+                    <div class="metadata-label">Trust Index</div>
+                    <div class="metadata-value" id="inspector-member-trust">Level 5 (Exceptional)</div>
+                  </div>
+                  <div>
+                    <div class="metadata-label">Ledger Verification</div>
+                    <div class="metadata-value" id="inspector-member-ledger">Disbursement Pool ₦600,000</div>
+                  </div>
+                  <div>
+                    <div class="metadata-label">Timing</div>
+                    <div class="metadata-value" id="inspector-member-due">Cycle 4 Recipient</div>
+                  </div>
+                </div>
+
+                <!-- Alaari Milestone Banner -->
+                <div class="milestone-banner" id="inspector-milestone-banner">
+                  <span class="milestone-banner-icon" aria-hidden="true">★</span>
+                  <div>
+                    <strong style="color: var(--alaari-700); font-size: var(--text-xs); text-transform: uppercase; letter-spacing: var(--tracking-wide); display: block;">
+                      Payout Milestone
+                    </strong>
+                    <span style="font-size: var(--text-xs); color: var(--dudu-900);">
+                      All cycle contributions settled. Automated payout of ₦600,000 ready for release.
+                    </span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 06 — THE PEOPLE MAKE THE CIRCLE
+         ========================================================================== -->
+    <section class="section" id="relationships">
+      <div class="container container-wide">
+        <div class="container-editorial reveal-on-scroll">
+          <div class="eyebrow eyebrow-accent">
+            <span class="badge-dot"></span>
+            Relational Foundation
+          </div>
+          <h2 class="section-title">
+            Ajo doesn't build the circle. People do.
+          </h2>
+          <h3 class="sub-heading" style="color: var(--pupa-600); margin-top: 0.5rem;">
+            Ajo gives the circle somewhere to live.
+          </h3>
+          <p class="intro-lead" style="margin-top: 1.25rem;">
+            Every circle starts with people who already have a reason to trust one another — friends, family, colleagues, communities. Ajo gives those relationships a shared structure for organising money together.
+          </p>
+        </div>
+
+        <!-- 4 Relationship Modules Grid -->
+        <div class="relationships-grid">
+          <!-- Friends -->
+          <div class="relationship-card reveal-on-scroll stagger-1">
+            <div class="relationship-visual-frame" style="background: linear-gradient(135deg, var(--funfun-200) 0%, var(--pupa-100) 100%);">
+              <div style="text-align: center; padding: 2rem;">
+                <div class="badge badge-pupa" style="margin-bottom: 0.75rem;">Friends</div>
+                <div class="cells-timeline-row" style="justify-content: center;">
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-due"></div>
+                </div>
+              </div>
+            </div>
+            <div class="relationship-content">
+              <div class="relationship-tagline">Saving for the thing everyone wants.</div>
+              <p class="relationship-desc">
+                From joint travel and milestone celebrations to pooled purchases, friends coordinate collective ambitions with clear turn-taking and transparent deadlines.
+              </p>
+            </div>
+          </div>
+
+          <!-- Family -->
+          <div class="relationship-card reveal-on-scroll stagger-2">
+            <div class="relationship-visual-frame" style="background: linear-gradient(135deg, var(--funfun-200) 0%, var(--alaari-100) 100%);">
+              <div style="text-align: center; padding: 2rem;">
+                <div class="badge badge-alaari" style="margin-bottom: 0.75rem;">Family</div>
+                <div class="cells-timeline-row" style="justify-content: center;">
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                </div>
+              </div>
+            </div>
+            <div class="relationship-content">
+              <div class="relationship-tagline">Showing up for one another.</div>
+              <p class="relationship-desc">
+                Generational support, education funding, and family safety nets organized with dignity, structured obligations, and mutual visibility across borders.
+              </p>
+            </div>
+          </div>
+
+          <!-- Colleagues -->
+          <div class="relationship-card reveal-on-scroll stagger-3">
+            <div class="relationship-visual-frame" style="background: linear-gradient(135deg, var(--funfun-200) 0%, var(--dudu-100) 100%);">
+              <div style="text-align: center; padding: 2rem;">
+                <div class="badge badge-dudu" style="margin-bottom: 0.75rem;">Colleagues</div>
+                <div class="cells-timeline-row" style="justify-content: center;">
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-due"></div>
+                  <div class="ajo-cell cell-unfilled"></div>
+                </div>
+              </div>
+            </div>
+            <div class="relationship-content">
+              <div class="relationship-tagline">Keeping a shared commitment.</div>
+              <p class="relationship-desc">
+                Workplace cooperative pools that turn recurring monthly compensation into structured liquidity, capital accumulation, and disciplined savings.
+              </p>
+            </div>
+          </div>
+
+          <!-- Community -->
+          <div class="relationship-card reveal-on-scroll stagger-4">
+            <div class="relationship-visual-frame" style="background: linear-gradient(135deg, var(--funfun-200) 0%, #E8EDFB 100%);">
+              <div style="text-align: center; padding: 2rem;">
+                <div class="badge badge-dudu" style="margin-bottom: 0.75rem;">Community</div>
+                <div class="cells-timeline-row" style="justify-content: center;">
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-complete"></div>
+                  <div class="ajo-cell cell-pending"></div>
+                </div>
+              </div>
+            </div>
+            <div class="relationship-content">
+              <div class="relationship-tagline">Moving toward something together.</div>
+              <p class="relationship-desc">
+                Neighborhood collectives, market associations, and alumni cohorts creating shared financial velocity through organized community accountability.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 07 — QUIET TRUST STATEMENT
+         ========================================================================== -->
+    <section class="trust-statement-section" aria-label="Ajo Core Philosophy">
+      <div class="container container-editorial reveal-on-scroll">
+        <h2 class="trust-statement-headline">
+          Trust already exists.
+        </h2>
+        <p class="trust-statement-subline">
+          We're building the infrastructure that helps it scale.
+        </p>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 08 — THE BIGGER OPPORTUNITY (VISION & INVESTORS)
+         ========================================================================== -->
+    <section class="section section-dark" id="vision">
+      <div class="container container-wide">
+        <div class="opportunity-box reveal-on-scroll">
+          <div class="opportunity-grid">
+            <div>
+              <div class="eyebrow eyebrow-accent">
+                <span class="badge-dot"></span>
+                Company Thesis
+              </div>
+              <h2 class="section-title" style="color: var(--funfun-50);">
+                The app is only the beginning.
+              </h2>
+              <p class="intro-lead" style="margin-top: 1.25rem; color: var(--funfun-50);">
+                Ajo is building the infrastructure for collective financial trust — starting with the circles people already organise today, and expanding into everything they can organise tomorrow.
+              </p>
+              <div style="margin-top: 2.25rem;">
+                <button type="button" class="btn btn-secondary-light" data-open-investor-drawer>
+                  Read our investor thesis
+                  <span class="icon-arrow" aria-hidden="true">→</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Pillars -->
+            <div class="opportunity-pillars">
+              <div class="pillar-item">
+                <div class="pillar-title">1. The ROSCA Protocol Layer</div>
+                <p class="pillar-desc">
+                  Standardizing peer-to-peer cooperative savings onto double-entry immutable ledgers with programmatic cycle sweeps.
+                </p>
+              </div>
+              <div class="pillar-item">
+                <div class="pillar-title">2. Relational Trust Scoring</div>
+                <p class="pillar-desc">
+                  Quantifying financial reliability based on actual commitment fulfillment rather than static or extractive credit metrics.
+                </p>
+              </div>
+              <div class="pillar-item">
+                <div class="pillar-title">3. Multi-Party Settlement Engine</div>
+                <p class="pillar-desc">
+                  Automating payment intent routing, dispute resolution, and verifiable payout distributions across banking adapters.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 09 — FINAL CTA
+         ========================================================================== -->
+    <section class="final-cta-section" id="join">
+      <div class="container container-editorial reveal-on-scroll">
+        <div class="eyebrow eyebrow-accent">
+          <span class="badge-dot"></span>
+          Invitation
+        </div>
+        <h2 class="final-cta-headline">
+          The next circle starts here.
+        </h2>
+        <p class="final-cta-subtext">
+          We're building Ajo now. Join the early community and be among the first people to experience collective money with a clearer view.
+        </p>
+        <div class="final-cta-actions">
+          <button type="button" class="btn btn-primary" data-open-community-modal>
+            Join the early community
+            <span class="icon-arrow" aria-hidden="true">→</span>
+          </button>
+          <button type="button" class="btn btn-secondary" data-open-investor-drawer>
+            For investors
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       SECTION 10 — UNDERSTATED FOOTER
+       ========================================================================== -->
+  <footer class="site-footer" role="contentinfo">
+    <div class="container container-wide">
+      <div class="footer-top-grid">
+        <!-- Col 1: Brand -->
+        <div>
+          <a href="#hero" class="brand-logo" style="color: var(--funfun-50);">
+            <span>Ajo</span>
+            <span class="brand-logo-dot" aria-hidden="true"></span>
+          </a>
+          <p class="footer-brand-desc">
+            Infrastructure for collective financial trust. Giving shared money structure, visibility, and accountability.
+          </p>
+        </div>
+
+        <!-- Col 2: Product -->
+        <div>
+          <div class="footer-col-title">Product</div>
+          <ul class="footer-links-list">
+            <li><a href="#how-it-works" class="footer-link">How it works</a></li>
+            <li><a href="#cell-system" class="footer-link">The Cell System</a></li>
+            <li><a href="#product-preview" class="footer-link">Circle Simulator</a></li>
+            <li><a href="#relationships" class="footer-link">Our Thinking</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 3: Company & Investors -->
+        <div>
+          <div class="footer-col-title">Company</div>
+          <ul class="footer-links-list">
+            <li><a href="#" class="footer-link" data-open-investor-drawer>For Investors</a></li>
+            <li><a href="#" class="footer-link" data-open-community-modal>Early Access</a></li>
+            <li><a href="mailto:hello@ajo.app" class="footer-link">Contact</a></li>
+          </ul>
+        </div>
+
+        <!-- Col 4: Trust & Legal -->
+        <div>
+          <div class="footer-col-title">Commitment</div>
+          <p style="font-size: var(--text-xs); color: var(--dudu-300); line-height: 1.6;">
+            Ajo operates as a technology and ledger infrastructure platform. Currently in closed pre-release development.
+          </p>
+        </div>
+      </div>
+
+      <!-- Bottom Bar -->
+      <div class="footer-bottom-bar">
+        <div>
+          &copy; <span id="current-year">2026</span> Ajo Technologies Inc. All rights reserved.
+        </div>
+        <div class="footer-status-pill">
+          <span class="hero-status-indicator"></span>
+          <span>Building v1.0 • Backend Ready</span>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       MODAL 1: EARLY COMMUNITY WAITLIST MODAL
+       ========================================================================== -->
+  <div class="modal-backdrop" id="community-modal" role="dialog" aria-modal="true" aria-labelledby="community-modal-title">
+    <div class="modal-card">
+      <button type="button" class="modal-close-btn" data-close-community-modal aria-label="Close modal">&times;</button>
+
+      <!-- Form View -->
+      <div id="community-form-view">
+        <div class="eyebrow eyebrow-accent">Early Community</div>
+        <h3 id="community-modal-title" style="font-size: 1.75rem; color: var(--dudu-900); margin-bottom: 0.5rem;">
+          Join the early community
+        </h3>
+        <p style="font-size: var(--text-sm); margin-bottom: 1.75rem;">
+          Be among the first organizers and circle members invited as we open initial cohorts.
+        </p>
+
+        <form id="community-registration-form">
+          <div class="form-group">
+            <label for="community-name" class="form-label">Full Name</label>
+            <input type="text" id="community-name" class="form-input" placeholder="e.g. Adaora Eze" required>
+          </div>
+
+          <div class="form-group">
+            <label for="community-email" class="form-label">Email Address</label>
+            <input type="email" id="community-email" class="form-input" placeholder="e.g. adaora@example.com" required>
+          </div>
+
+          <div class="form-group">
+            <label for="community-phone" class="form-label">Phone Number</label>
+            <input type="tel" id="community-phone" class="form-input" placeholder="e.g. +234 801 234 5678" required>
+          </div>
+
+          <div class="form-group">
+            <label for="community-role" class="form-label">How will you use Ajo?</label>
+            <select id="community-role" class="form-select">
+              <option value="organizer">Circle Organizer (I coordinate family / friends)</option>
+              <option value="member">Circle Member (I participate in savings circles)</option>
+              <option value="developer">Developer / FinTech Partner</option>
+              <option value="investor">Prospective Investor</option>
+            </select>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+            Request Early Access
+          </button>
+        </form>
+      </div>
+
+      <!-- Success View -->
+      <div id="community-success-view" style="display: none; text-align: center; padding: 1.5rem 0;">
+        <div class="ajo-cell cell-complete" style="width: 60px; height: 60px; margin: 0 auto 1.5rem auto;"></div>
+        <h3 style="font-size: 1.75rem; color: var(--dudu-900); margin-bottom: 0.5rem;">
+          You're on the list.
+        </h3>
+        <p style="font-size: var(--text-body); color: var(--dudu-700); margin-bottom: 2rem;">
+          We've reserved your early spot in the Ajo community. We'll be in touch as soon as the initial cohort onboarding begins.
+        </p>
+        <button type="button" class="btn btn-secondary" data-close-community-modal>
+          Return to site
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       MODAL 2: INVESTOR THESIS & ARCHITECTURE DRAWER
+       ========================================================================== -->
+  <div class="drawer-backdrop" id="investor-drawer" role="dialog" aria-modal="true" aria-labelledby="investor-drawer-title">
+    <div class="drawer-panel">
+      <button type="button" class="modal-close-btn" data-close-investor-drawer style="color: var(--funfun-50);" aria-label="Close drawer">&times;</button>
+
+      <div class="eyebrow eyebrow-accent">For Investors</div>
+      <h2 id="investor-drawer-title" style="color: var(--funfun-50); font-size: 2rem; margin-bottom: 1rem;">
+        Building the trust layer for collective money.
+      </h2>
+      <p style="color: var(--dudu-300); font-size: var(--text-intro); margin-bottom: 2rem;">
+        Transforming informal, multi-billion dollar rotational savings behaviors into structured, verifiable financial infrastructure.
+      </p>
+
+      <hr class="section-divider-dark" style="margin-bottom: 2rem;">
+
+      <h4 style="color: var(--funfun-50); margin-bottom: 0.75rem;">1. Core Thesis</h4>
+      <p style="color: var(--dudu-300); font-size: var(--text-sm); line-height: 1.6; margin-bottom: 1.75rem;">
+        Over 60% of adults in emerging markets participate in informal rotational savings (Ajo/Esusu/Chit funds). The barrier has never been trust itself; it has always been structural opacity. Ajo digitizes the visibility and ledger settlement layer.
+      </p>
+
+      <h4 style="color: var(--funfun-50); margin-bottom: 0.75rem;">2. Technical Architecture</h4>
+      <p style="color: var(--dudu-300); font-size: var(--text-sm); line-height: 1.6; margin-bottom: 1.75rem;">
+        Engineered with FastAPI, double-entry financial ledgers, transactional outbox event streams, cryptographic idempotency, and automated cycle reconciliation sweeps.
+      </p>
+
+      <h4 style="color: var(--funfun-50); margin-bottom: 0.75rem;">3. Stage & Inquiries</h4>
+      <p style="color: var(--dudu-300); font-size: var(--text-sm); line-height: 1.6; margin-bottom: 2rem;">
+        Core backend architecture completed. Closed alpha cohort currently forming. For private investment memos and technical demonstrations:
+      </p>
+
+      <div style="background-color: rgba(255,255,255,0.06); padding: 1.25rem; border-radius: var(--radius-sm); border: 1px solid var(--border-dark); margin-bottom: 2rem;">
+        <div class="metadata-label">Investor Relations</div>
+        <a href="mailto:investors@ajo.app" style="color: var(--pupa-400); font-weight: 600; font-size: 1.1rem;">investors@ajo.app</a>
+      </div>
+
+      <button type="button" class="btn btn-secondary-light" style="width: 100%;" data-close-investor-drawer>
+        Close Brief
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       TOAST NOTIFICATION
+       ========================================================================== -->
+  <div class="toast-notice" id="toast-notification" role="status" aria-live="polite">
+    <div class="badge-dot" style="background-color: var(--pupa-600); width: 10px; height: 10px;"></div>
+    <span id="toast-message">Notification message</span>
+  </div>
+
+  <!-- Scripts -->
+  <script src="./js/cell-system.js"></script>
+  <script src="./js/product-ui.js"></script>
+  <script src="./js/community.js"></script>
+  <script src="./js/investor.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
