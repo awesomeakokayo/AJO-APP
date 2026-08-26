@@ -1,4064 +1,2208 @@
-AJO BACKEND PHASE 8 — RELEASE READINESS, AUTONOMY, COMPLIANCE & END-TO-END AUDIT Purpose 
+# TechSkillHub — Complete AI Category Implementation Specification
 
-All major product phases of Ajo have now been implemented:
+## MASTER PROMPT FOR OPENCODE REMO V2.5
 
-Phase 1 — Authentication, Identity & Trust
+You have direct access to the TechSkillHub codebase.
 
-Phase 2 — Circles
+Your task is to implement a complete new **AI category** inside the **existing TechSkillHub learning architecture**.
 
-Phase 3 — Wallet & Ledger
+This is an implementation task, not a redesign of the entire platform.
 
-Phase 4 — Payments
+The repository is the source of truth for architecture.
 
-Phase 5 — Contribution Engine
+The specification below is the source of truth for the AI curriculum, content direction, project structure, resource selection, quiz requirements, SEO requirements, and learner experience.
 
-Phase 6 — Risk Engine
+---
 
-Phase 7 — Recommendation Engine
+# 1. FIRST RULE: INSPECT BEFORE EDITING
 
-Do NOT begin another feature phase yet.
+Before making any changes, inspect the existing repository and understand how TechSkillHub currently handles:
 
-The objective of this phase is to determine whether the entire Ajo system is actually ready to be used by real users and prepared for production distribution.
+* top-level categories
+* tracks
+* roadmaps
+* stages
+* resources
+* projects
+* guided paths
+* quizzes
+* quiz scoring
+* learner progress
+* authentication
+* paid/pro content
+* navigation
+* SEO/search intents
+* learning journeys
+* project pages
+* track pages
+* roadmap pages
 
-This is a RELEASE READINESS PHASE.
+At minimum, inspect the relevant existing files such as:
 
-The job is to:
+```text
+lib/tracks.ts
+lib/guided-path.ts
+lib/quiz-data.ts
+lib/seo/search-intents.ts
+lib/seo/journeys.ts
+```
 
-Test the entire system end-to-end. Verify that all seven phases actually work together. Find broken integration boundaries. Find security vulnerabilities. Find financial/accounting inconsistencies. Verify user autonomy and account controls. Verify data lifecycle behavior. Verify privacy and consent flows. Verify account deletion. Verify user access/control over their own data. Verify circle exit/commitment rules. Verify payment/refund/reversal behavior. Verify fraud/risk decisions are explainable. Verify recommendation behavior. Verify production configuration. Verify observability and recovery. Audit store-readiness requirements. Produce a release blocker report. Fix genuine blockers. Re-test everything after fixes. 
+and the actual components/routes that render:
 
-DO NOT move to another product phase until this audit is green.
+```text
+categories
+tracks
+roadmaps
+guided paths
+quizzes
+projects
+progress
+premium/pro content
+```
 
-1. VERY IMPORTANT RULE 
+Do NOT assume these files work exactly as described in this prompt.
 
-Do not assume that because a module has high test coverage it is production ready.
+Read the real code.
 
-Ajo must be tested as:
+Then extend the existing implementation.
 
-ONE SYSTEM.
+---
 
-Not merely:
+# 2. DO NOT BUILD A SECOND PLATFORM
 
-seven independently tested modules.
+This is extremely important.
 
-A feature can be perfectly tested in isolation and still fail when:
+Do NOT create:
 
-Authentication → Trust → Circles → Contributions → Payments → Wallet → Risk → Recommendations
+* a second AI learning engine
+* a second guided-path engine
+* a second quiz system
+* a second progress system
+* an AI grading service
+* an AI submission-review system
+* an AI project-evaluation system
+* a separate AI database
+* a separate authentication system
+* a separate subscription system
+* a new payment system
+* a new portfolio architecture
+* an external assessment provider
+* a third-party learner-management system
 
-are combined.
+TechSkillHub already has systems for these things.
 
-The primary objective is to test the boundaries.
+Use them.
 
-2. FIRST ACTION — REPOSITORY AUDIT 
+Improve them only where the existing implementation genuinely requires a small compatible extension.
 
-Before changing anything, inspect the repository.
+---
 
-Run:
+# 3. WHAT WE ARE ADDING
 
-git status git log --oneline -20 python -m alembic current docker compose ps python -m pytest app -q ruff check . ruff format --check . 
+TechSkillHub currently has several major learning categories.
 
-Then inspect:
+Add:
 
-app/ alembic/ tests/ docs/ Dockerfile docker-compose.yml .env.example README.md 
+# AI
 
-Also inspect:
+as an additional top-level category.
 
-all authentication routes all user/account routes all Trust routes all Circle routes all Wallet routes all Payment routes all Contribution routes all Risk routes all Recommendation routes all admin routes all public profile routes all privacy/data routes all event subscribers all Celery tasks all scheduled jobs all background workers all migrations 
+The intended category structure is:
 
-Do not modify code before understanding the current implementation.
+```text
+Build
+Grow
+Design
+Analyze
+AI
+```
 
-3. CREATE A RELEASE AUDIT MATRIX 
+IMPORTANT:
 
-Before implementation, create:
+Inspect the actual category implementation.
 
-docs/RELEASE_AUDIT.md 
+If `Grow` exists and is active, KEEP IT.
 
-The document must contain:
+Do not silently remove or rename existing categories.
 
-Domain
+AI is an addition.
 
-Feature
+---
 
-API
+# 4. WHAT THE AI CATEGORY MEANS
 
-Expected behavior
+AI is NOT:
 
-Current behavior
+> "A collection of ChatGPT tutorials."
 
-Test coverage
+AI is a complete learning category about:
 
-Integration status
+> **How to effectively work, create, research, build, automate, and solve problems with modern AI systems.**
 
-Security status
+The learner should understand:
 
-Autonomy status
+* AI assistants
+* AI models
+* AI search
+* AI research
+* multimodal AI
+* prompting
+* AI workflows
+* AI coding
+* coding agents
+* AI content creation
+* AI video
+* AI YouTube
+* automation
+* AI agents
+* APIs
+* AI applications
+* data/retrieval
+* responsible AI
+* verification
+* choosing the right tool for the job
 
-Privacy status
+ChatGPT is only ONE example of an AI product.
 
-Store relevance
+Do not build the curriculum around OpenAI alone.
 
-Known issues
+---
 
-Severity
+# 5. CORE LEARNING PHILOSOPHY
 
-Status
+The AI category must teach:
 
-Use severity:
+```text
+Understand
+↓
+Choose
+↓
+Instruct
+↓
+Practice
+↓
+Evaluate
+↓
+Verify
+↓
+Build
+↓
+Improve
+```
 
-BLOCKER
+The learner must leave with practical capability.
 
-CRITICAL
+Do NOT design the curriculum around:
 
-HIGH
-
-MEDIUM
-
-LOW
-
-COSMETIC
-
-Do not hide failures inside a generic "technical debt" section.
-
-A BLOCKER must remain visible until resolved or explicitly accepted by product/legal/security leadership.
-
-4. RELEASE RULE 
-
-The final release decision must use:
-
-PASS PASS WITH ACCEPTED RISKS BLOCKED 
-
-Do not call Ajo production-ready merely because tests pass.
-
-5. FULL SYSTEM TEST 
-
-Build a complete end-to-end scenario beginning with a completely new user.
-
-The canonical flow should be:
-
-Install / Launch ↓ Create Account ↓ Phone Verification ↓ Email Verification ↓ Basic Profile ↓ Trust Profile ↓ Identity Verification ↓ Face Verification ↓ Bank Verification ↓ Verified Member ↓ Dashboard ↓ Create or discover Circle ↓ Apply / Join Circle ↓ Organizer approval ↓ Circle becomes active ↓ Contribution schedule generated ↓ Contribution obligation created ↓ Payment initiated ↓ Payment provider ↓ Payment confirmed ↓ Wallet updated through ledger ↓ Contribution marked paid ↓ Trust/Risk updated ↓ Other members contribute ↓ Missed contribution detected ↓ Penalty applied ↓ Risk updated ↓ Payout becomes eligible ↓ Payout executes ↓ Recipient receives funds ↓ Cycle completes ↓ Next cycle begins ↓ Circle eventually completes ↓ Trust/Risk history updated ↓ Recommendation engine updates ↓ User sees new recommendations 
-
-This must work with real PostgreSQL/Redis infrastructure.
-
-External payment providers may use sandbox/test adapters where live credentials are unavailable.
-
-Never fabricate live-provider testing.
-
-6. TEST ALL PHASE BOUNDARIES 
-
-The most important tests are cross-domain tests.
-
-Test:
-
-Authentication → Trust
-
-Trust → Circle eligibility
-
-Circle → Contributions
-
-Contribution → Payments
-
-Payments → Wallet
-
-Wallet → Contribution
-
-Contribution → Trust
-
-Contribution → Risk
-
-Risk → Circle
-
-Risk → Recommendation
-
-Circle → Recommendation
-
-Organizer Quality → Recommendation
-
-Payment → Risk
-
-Wallet → Reconciliation
-
-Events → all downstream subscribers
-
-Do not only test endpoints individually.
-
-7. TEST EVENT FLOW 
-
-Verify that important business events travel correctly through:
-
-Service ↓ Database mutation ↓ Outbox ↓ Event bus ↓ Subscriber ↓ Downstream state 
-
-Test:
-
-duplicate events out-of-order events delayed events worker restart subscriber failure retries broker outage database failure 
-
-The system must converge safely.
-
-8. AUTHENTICATION REGRESSION 
-
-Verify:
-
-Registration
-
-Duplicate email
-
-Duplicate phone
-
-Weak PIN
-
-Phone OTP
-
-Email OTP
-
-OTP expiry
-
-OTP resend
-
-Rate limiting
-
-Login
-
-Failed login
-
-Lockout
-
-Lockout expiry
-
-Unknown device
-
-Known device
-
-Revoked device
-
-PIN change
-
-PIN reset
-
-Refresh rotation
-
-Refresh token reuse attack
-
-Logout
-
-Logout all
-
-Session invalidation
-
-Account suspension
-
-Account reinstatement
-
-Account ban
-
-Test both:
-
-happy paths
-
-attack paths
-
-9. AUTHORIZATION AUDIT 
-
-For EVERY authenticated endpoint ask:
-
-"Can User A access User B's resource?"
-
-Test:
-
-User A wallet
-
-User B wallet
-
-User A payment
-
-User B payment
-
-User A contribution
-
-User B contribution
-
-User A recommendations
-
-User B recommendations
-
-private circle
-
-private membership
-
-risk assessment
-
-fraud case
-
-admin endpoints
-
-audit logs
-
-support/admin operations
-
-Every object-level endpoint must be tested for horizontal privilege escalation.
-
-10. ACCOUNT AUTONOMY 
-
-This is now a mandatory release area.
-
-Ajo users must have meaningful control over their own accounts.
-
-Audit whether users can:
-
-view their profile edit permitted profile information change PIN reset PIN log out log out all sessions revoke devices where appropriate manage verification information view trust information understand risk/recommendation outcomes leave circles where the rules permit cancel pending requests where permitted decline invitations remove/withdraw information where permitted request account deletion understand what happens to their financial/circle obligations when deleting access support for blocked actions 
-
-Do not add controls merely for the sake of having settings.
-
-The controls must be meaningful.
-
-11. ACCOUNT DELETION — CRITICAL 
-
-Ajo must have a complete account deletion lifecycle.
-
-Do NOT implement:
-
-"Delete Account"
-
-as simply:
-
-user.is_active = false 
-
-That is deactivation, not deletion.
-
-Apple requires apps that support account creation to let users initiate account deletion within the app. Apple also states that associated account data should be deleted except data the developer is legally required to retain. Google Play likewise requires an in-app deletion path and an external web resource for deletion requests; disabling/freezing is not a substitute.
-
-Audit the existing system for:
-
-POST /account/delete 
-
-or equivalent.
-
-If missing, implement it.
-
-12. ACCOUNT DELETION STATE MACHINE 
-
-Do not instantly hard-delete a complex financial account blindly.
-
-Define an explicit lifecycle such as:
-
-ACTIVE ↓ DELETION_REQUESTED ↓ VALIDATING ↓ DELETION_PENDING ↓ DELETED 
-
-Use the project's conventions.
-
-The process must handle:
-
-authentication confirmation active sessions pending payments pending payouts active circles outstanding contribution obligations disputes refunds financial records audit records KYC records risk records recommendations user-generated content 13. ACCOUNT DELETION WITH FINANCIAL OBLIGATIONS 
-
-A user must NOT be able to use account deletion as a method to escape financial obligations.
-
-Before deletion, inspect:
-
-active circles unpaid contributions pending payouts wallet balance active holds pending payments unsettled payments refunds disputes financial reconciliation issues 
-
-Define appropriate behavior.
-
-Examples:
-
-If money remains in wallet:
-
-Do not simply delete it.
-
-If a payout is pending:
-
-Do not silently erase it.
-
-If an active contribution obligation exists:
-
-Do not silently destroy it.
-
-If a user is financially obligated to another party:
-
-the system must preserve whatever records are legitimately required to complete/reconcile that obligation.
-
-14. FINANCIAL RECORD RETENTION 
-
-Do not blindly hard-delete all financial records.
-
-Determine which records are required for:
-
-financial reconciliation fraud prevention legal obligations accounting dispute resolution regulatory requirements 
-
-Where records must be retained:
-
-separate:
-
-ACCOUNT DATA
-
-from:
-
-REQUIRED FINANCIAL RECORDS
-
-Use anonymization/pseudonymization where appropriate.
-
-Do not invent regulatory retention periods.
-
-Flag legal-retention decisions requiring legal/compliance confirmation.
-
-The system must clearly document:
-
-"what is deleted"
-
-"what is retained"
-
-"why it is retained"
-
-"how it is de-identified"
-
-15. KYC / IDENTITY DELETION 
-
-Audit:
-
-verification rows provider references KYC metadata face verification results bank verification data identity references audit records 
-
-Because Ajo processes sensitive identity data, deletion must follow actual retention requirements.
-
-Do NOT store raw NIN/BVN merely to make deletion easier.
-
-Do NOT expose KYC data through user-facing APIs.
-
-If data must be retained:
-
-make retention explicit and access-controlled.
-
-16. BIOMETRIC DATA 
-
-Audit face-verification handling.
-
-Verify that:
-
-raw face images are not unnecessarily retained provider references are protected face-verification outcomes are appropriately access-controlled failed verification images are not accidentally stored logs do not contain biometric payloads temporary files are cleaned up database rows do not unexpectedly contain biometric data 
-
-If actual code differs from previous architecture assumptions:
-
-report the difference.
-
-17. ACCOUNT DATA EXPORT 
-
-Audit whether users can obtain their own data.
-
-At minimum, determine whether Ajo can provide/export:
-
-profile information account metadata circle participation contribution history payment history wallet transaction history recommendation history where appropriate trust history where appropriate risk information where policy permits user-generated content verification status 
-
-Do not expose internal fraud/security intelligence blindly.
-
-If a full export does not exist:
-
-classify it as:
-
-RELEASE GAP
-
-or:
-
-POST-LAUNCH
-
-depending on actual product/legal requirements.
-
-Do not assume that privacy compliance automatically requires a particular implementation without legal confirmation.
-
-18. USER DATA CORRECTION 
-
-Audit whether users can:
-
-correct permitted profile information correct inaccurate contact information update profile details understand which verified identity fields cannot simply be edited 
-
-Do not allow users to directly change KYC truth.
-
-For example:
-
-changing:
-
-name
-
-should not automatically change:
-
-verified government identity.
-
-19. CONSENT AUDIT 
-
-Every sensitive collection flow must answer:
-
-What are we collecting?
-
-Why?
-
-Who receives it?
-
-What happens afterward?
-
-Is it required?
-
-Can the user decline?
-
-What happens if they decline?
-
-Audit:
-
-NIN BVN face verification bank verification location device information analytics notifications camera contacts if any files/photos biometric information recommendation data 
-
-Do not collect data merely because it could someday be useful.
-
-20. DATA MINIMIZATION 
-
-Review every collected field.
-
-For each field:
-
-Do we need it? Why? Where is it stored? Who can access it? How long is it kept? Is it exposed to clients? Is it passed to third parties? 
-
-Delete or stop collecting unnecessary data.
-
-21. PRIVACY POLICY ALIGNMENT 
-
-Compare the actual backend behavior against the application's privacy policy.
-
-Do NOT update the privacy policy to hide discrepancies.
+```text
+watch video
+↓
+read article
+↓
+answer easy question
+↓
+finish course
+```
 
 Instead:
 
-Actual system ↓ Audit ↓ Fix behavior ↓ Update legal documentation 
-
-Apple requires accurate privacy disclosures in App Store Connect, including data collected by the app and relevant third parties.
-
-Google Play similarly requires accurate privacy/data handling disclosures and emphasizes data minimization and consent for sensitive data.
-
-22. TERMS OF SERVICE 
-
-Audit whether Ajo has clear Terms of Service covering:
-
-savings circles member obligations payment rules penalties payout rules organizer responsibilities disputes account suspension account deletion retained records prohibited activities fraud abuse user-generated content where applicable 
-
-Do not invent legal language.
-
-Flag missing legal documents for human/legal review.
-
-23. USER-GENERATED CONTENT 
-
-Audit whether Ajo currently qualifies as hosting user-generated content.
-
-Potential examples:
-
-profile information circle descriptions organizer/member reviews recommendations comments activity descriptions public profiles uploaded media community content 
-
-If the app has UGC accessible to other users, verify moderation controls.
-
-Google Play requires UGC apps to have robust ongoing moderation and, among other things, clear terms, in-app reporting, and blocking functionality.
-
-Do not assume every user field is UGC.
-
-Determine actual exposure.
-
-24. REPORT USER 
-
-If Ajo enables meaningful public/member interaction:
-
-audit whether a user can report:
-
-another user
-
-inappropriate content
-
-fraudulent behavior
-
-abuse
-
-scam attempts
-
-circle abuse
-
-If missing and applicable:
-
-flag as release blocker for affected distribution surface.
-
-25. BLOCK USER 
-
-If the application provides direct user-to-user interaction that makes blocking relevant:
-
-verify the user can block another user.
-
-Do not add unnecessary social functionality solely for policy compliance.
-
-Determine whether the actual product qualifies.
-
-26. MODERATION WORKFLOW 
-
-If UGC exists, verify:
-
-Report
-
+```text
+Learn
 ↓
-
-Moderation queue
-
+Apply
 ↓
-
-Review
-
+Question
 ↓
-
-Action
-
+Practice
 ↓
-
-Audit
-
+Build
 ↓
+Project
+↓
+Progress
+```
 
-Appeal/feedback where appropriate
+---
 
-Do not merely create a "Report" button that stores a row nobody can process.
+# 6. FREE VS PAID EXPERIENCE
 
-27. USER AUTONOMY INSIDE CIRCLES 
+The AI category page itself should be accessible.
 
-Audit every circle action.
+The free experience should let users:
 
-Users should be able to:
+* discover the AI category
+* understand what the category teaches
+* browse tracks
+* view selected learning material
+* access free resources
+* understand project outcomes
+* preview the guided learning path
 
-view invitation decline invitation accept invitation request membership cancel pending request where allowed view rules before joining accept rules leave where allowed request exit where required see why exit is restricted see contribution obligations see payout position understand why they cannot leave after financial activity begins 
+The full guided experience should use the **existing TechSkillHub paid/pro access system**.
 
-The system must never silently trap a user.
+DO NOT invent another paywall.
 
-If an exit is prohibited because of financial obligation:
+Find the existing premium/pro architecture and integrate AI into it.
 
-explain why.
+The intended product model is:
 
-28. CIRCLE EXIT UX / API 
+### Free
 
-Verify:
+AI category + free resources + previews.
 
-Draft/Forming → leave allowed Ready/Active → exit request/review Paid member → locked according to existing policy Completed → circle ends 
+### Paid/Pro
 
-The backend must enforce this.
+Guided AI learning:
 
-The UI must explain this.
+* structured stages
+* guided lessons
+* quizzes
+* projects
+* progress
+* completion
 
-The error message must not simply say:
+---
 
-"Forbidden."
+# 7. AI CATEGORY LANDING PAGE COPY
 
-It should say, in user-facing terms, why the action is unavailable.
+Use the following copy as the starting point and adapt typography, spacing, components, and tone to the existing TechSkillHub design system.
 
-29. PAYMENT AUTONOMY 
+## Eyebrow
 
-Audit user control over:
+AI
 
-payment initiation payment confirmation retry cancellation where supported refunds where supported failed payments pending payments payment disputes transaction history 
+## H1
 
-Never present:
+Learn to work with AI — not just chat with it.
 
-"Payment failed"
+## Body
 
-when the real state is:
+AI can research, write, analyze, code, design, create video, automate workflows, search information, and help build software.
 
-"Payment status unknown."
+The difficult part is knowing what to use, how to use it, and when another tool is better.
 
-30. WALLET AUTONOMY 
+TechSkillHub teaches the skills behind the tools.
 
-Users should be able to:
+Start from the fundamentals. Learn how to choose the right AI system, give it the right context, evaluate its output, verify important information, and turn useful techniques into repeatable workflows.
 
-view balance view available balance view holds view transactions understand why funds are unavailable see payout transactions see contribution-related transactions understand reversals/refunds 
+Then build real projects that prove what you learned.
 
-Do not let users directly manipulate the ledger.
+## Primary CTA
 
-But make the financial state understandable.
+Explore AI
 
-31. FINANCIAL TRANSPARENCY 
+## Secondary CTA
 
-Every significant financial movement should be explainable.
+Start the Guided Path
 
-For example:
+---
 
-₦20,000 Contribution Circle: Business Savings Circle Cycle: 2 Date: August 13 Status: Completed Reference: AJO-... 
+# 8. CATEGORY OUTCOME COPY
 
-A user should not see:
+Use:
 
-TXN_843739 
+## What you'll learn
 
-with no useful context.
+* Understand modern AI and how different AI systems work
+* Use AI tools effectively
+* Write clearer instructions
+* Give AI useful context
+* Evaluate AI output
+* Verify important claims
+* Combine AI with search and research
+* Use AI for work and productivity
+* Create content with AI
+* Create video with AI
+* Build YouTube workflows with AI
+* Develop software with AI
+* Automate repetitive work
+* Understand AI agents
+* Build AI-powered applications
+* Choose the right tool for the right task
 
-32. TRUST AUTONOMY 
+---
 
-Users should be able to understand:
+# 9. DO NOT MAKE AI TOOL CLAIMS WITHOUT EVIDENCE
 
-Trust Level Trust Index components verification status contribution history major positive/negative events why trust changed where permitted 
+Never write:
 
-Do not expose internal security mechanisms.
+> "ChatGPT is the best AI."
 
-Do not hide important score changes.
+Never write:
 
-33. RISK AUTONOMY 
+> "Claude is the best AI."
 
-A user should not necessarily see internal fraud intelligence.
+Never write:
 
-But if a decision materially affects them:
+> "Gemini is the best AI."
 
-for example:
+Never create a universal ranking.
 
-"Your application requires review"
+Instead:
 
-provide an appropriate explanation.
+> "For this particular task, this is currently a strong option because..."
 
-Do not tell them:
+Explain:
 
-"our hidden algorithm says you are suspicious."
+* what the tool is good at
+* what it is weak at
+* when to use it
+* when to use another tool
 
-Use safe, factual language.
+The curriculum should teach **tool selection**, not brand loyalty.
 
-34. RECOMMENDATION AUTONOMY 
+---
 
-Users should be able to:
+# 10. AI CATEGORY TRACKS
 
-dismiss recommendations ignore recommendations browse manually understand why something was recommended avoid recommendations without losing core functionality control supported preferences 
+Create the following tracks inside the existing track/roadmap architecture.
 
-Recommendation must remain optional.
+If some already exist, UPDATE them rather than duplicating them.
 
-A user should never be forced into a recommended circle.
+## Track 1
 
-35. ACCOUNT SUSPENSION 
+### AI Foundations & Fluency
 
-Audit suspension behavior.
+Slug:
 
-When suspended:
+`ai-foundations`
 
-sessions should be handled correctly wallet access should behave safely active obligations should remain accounted for pending payments should remain traceable support/review path should exist user should understand the state where legally/operationally appropriate 
+Tagline:
 
-Do not silently destroy data.
+Understand AI, choose the right tools, and build reliable habits for working with AI.
 
-36. BAN BEHAVIOR 
+Stages:
 
-Verify permanent ban behavior.
+1. Understanding AI
+2. The Modern AI Landscape
+3. Communicating With AI
+4. Thinking With AI
+5. AI Reliability
+6. Building Repeatable AI Workflows
 
-A banned user should not be able to:
+Project:
 
-login create new account using the same verified identity where controls exist bypass restriction through token reuse access existing protected APIs 
+**AI Task Triage**
 
-Do not create invasive device/identity tracking beyond what is actually supported.
+---
 
-37. ACCOUNT RECOVERY 
+## Track 2
 
-Test:
+### AI for Work & Productivity
 
-lost phone
+Slug:
 
-lost device
+`ai-work`
 
-PIN reset
+Stages:
 
-device revocation
+1. AI for Communication
+2. AI for Documents
+3. AI for Learning
+4. AI for Planning
+5. AI for Professional Workflows
 
-email access issues
+Projects:
 
-session invalidation
+* AI Communication Workflow
+* AI Document Workflow
+* AI Workday System
 
-identity recovery
+---
 
-account takeover scenarios
+## Track 3
 
-Recovery must not undermine KYC/security.
+### AI Research, Search & Verification
 
-38. SECURITY AUDIT 
+Slug:
 
-Perform:
+`ai-research`
 
-authentication audit
+Stages:
 
-authorization audit
+1. Search vs AI
+2. AI-Assisted Research
+3. Sources & Evidence
+4. Verification & Fact Checking
+5. Research Workflows
 
-session audit
+Project:
 
-JWT audit
+**Verified AI Research Brief**
 
-refresh-token audit
+---
 
-device audit
+## Track 4
 
-OTP audit
+### AI Content Creation
 
-rate-limit audit
+Slug:
 
-admin authorization audit
+`ai-content`
 
-KYC access audit
+Stages:
 
-financial authorization audit
+1. Content Strategy
+2. AI-Assisted Research
+3. Writing & Scripting
+4. AI Visual Creation
+5. Content Production
+6. Repurposing
 
-risk-data authorization audit
+Projects:
 
-recommendation authorization audit
+* AI Content Strategy
+* AI Script + Content Package
+* Multi-Platform Content Workflow
 
-file-upload audit
+---
 
-webhook audit
+## Track 5
 
-39. SECRET MANAGEMENT 
+### AI Video & YouTube
 
-Search repository for:
+Slug:
 
-API keys
+`ai-youtube`
 
-JWT secrets
+Stages:
 
-private keys
+1. YouTube Fundamentals
+2. Topic Research
+3. AI-Assisted Scripting
+4. AI Voice & Audio
+5. AI Visual Production
+6. Editing
+7. Thumbnails & Packaging
+8. Publishing
+9. Analytics
+10. Responsible Automation
 
-client secrets
+Projects:
 
-provider secrets
+**Project 1 — AI-Assisted YouTube Video**
 
-hardcoded passwords
+**Project 2 — YouTube Content System**
 
-test credentials
+Do NOT teach spam automation.
 
-URLs containing credentials
+Do NOT promise monetization.
 
-debug secrets
+Teach sustainable content production.
 
-Print statements exposing sensitive data
+---
 
-No production secrets may exist in source control.
+## Track 6
 
-40. LOGGING AUDIT 
+### AI-Assisted Software Development
 
-Search all logs for:
+Slug:
 
-PIN
+`ai-software-development`
 
-OTP
+Stages:
 
-JWT
+1. AI Coding Fundamentals
+2. Code Generation
+3. Debugging With AI
+4. AI Coding Tools
+5. Coding Agents
+6. Testing & Verification
+7. Building With AI
+8. Professional AI-Assisted Development
 
-refresh token
+Projects:
 
-NIN
+**AI-Assisted Landing Page**
 
-BVN
+**AI-Assisted Web Application**
 
-account numbers
+**AI-Powered Application**
 
-bank details
+---
 
-face data
+## Track 7
 
-API secrets
+### AI Automation
 
-webhook signatures
+Slug:
 
-payment authorization information
+`ai-automation`
 
-card details
+Stages:
 
-provider credentials
+1. Automation Fundamentals
+2. Workflows
+3. APIs
+4. Webhooks
+5. AI in Workflows
+6. Structured Data
+7. Human Approval
+8. Reliable Automation
 
-Sensitive risk/fraud data
+Project:
 
-Remove/redact anything unsafe.
+**AI Workflow Automation**
 
-41. DEBUG MODE AUDIT 
+---
 
-Ensure:
+## Track 8
 
-DEBUG=false
+### AI Agents
 
-does not accidentally:
+Slug:
 
-reveal OTPs reveal stack traces expose SQL expose secrets expose provider responses expose sensitive audit data 
+`ai-agents`
 
-Production must never use development fallback behavior.
+Stages:
 
-42. PROVIDER CONFIGURATION 
+1. What AI Agents Are
+2. Agents vs Chatbots
+3. Agents vs Workflows
+4. Tools
+5. Context & Memory
+6. Planning
+7. Tool Use
+8. Human Oversight
+9. Reliability
+10. Agent Workflow Design
 
-Verify production behavior for:
+Project:
 
-Dojah
+**AI Research Agent**
 
-Termii
+---
 
-Twilio
+## Track 9
 
-Paystack
+### AI Data, APIs & Engineering
 
-Monnify
+Slug:
 
-Flutterwave
+`ai-engineering`
 
-Sentry
+Stages:
 
-Redis
+1. AI APIs
+2. Model Selection
+3. Structured Outputs
+4. Embeddings
+5. Retrieval
+6. RAG
+7. Vector Search
+8. AI Evaluation
+9. Cost & Latency
+10. Deployment
 
-PostgreSQL
+Project:
 
-Celery
+**Build a Small AI Application**
 
-Any email provider
+Use free/local options where possible.
 
-Any storage provider
+Do not force paid API usage.
 
-For every provider:
+---
 
-configured
+## Track 10
 
-missing
+### AI Design & Creative Work
 
-invalid
+Slug:
 
-timeout
+`ai-design`
 
-rate limited
+Stages:
 
-down
+1. AI in Design
+2. UI Ideation
+3. Image Generation
+4. Visual Exploration
+5. Design Refinement
+6. Prototyping
+7. Brand Consistency
+8. Human Design Judgment
 
-unexpected response
+Project:
 
-must have safe behavior.
+**AI-Assisted Product Concept**
 
-43. PROVIDER FALLBACK SAFETY 
+---
 
-A development fallback must never accidentally become a production payment/KYC provider.
+# 11. FOUNDATIONS GUIDED PATH
 
-Especially check:
+The default AI guided learning path should begin with:
 
-console providers
+```text
+AI Foundations
+↓
+AI Fluency
+↓
+AI for Work
+↓
+AI Research
+↓
+AI Creation
+↓
+AI Development
+↓
+AI Automation
+↓
+AI Agents
+```
 
-mock providers
+Use the EXISTING guided-path architecture.
 
-fake payment providers
+Do not make a separate AI path engine.
 
-test OTP providers
+---
 
-development identity adapters
+# 12. EXISTING GUIDED PATH PATTERN
 
-If production starts with missing credentials:
+Use whatever the repository currently uses.
 
-fail safely.
+The target educational pattern is:
 
-Do not silently "verify" identity.
+```text
+Concept
+↓
+Resource
+↓
+Quiz
+↓
+Concept
+↓
+Resource
+↓
+Quiz
+↓
+Project
+↓
+Checkpoint
+```
 
-Do not silently "complete" payment.
+If the current engine derives these steps automatically from Track data, populate the data correctly and let the engine do the work.
 
-44. PAYMENT PROVIDER AUDIT 
+Do not duplicate the engine.
 
-For each:
+---
 
-Paystack
+# 13. QUIZZES — IMPORTANT
 
-Monnify
+Every graded AI question MUST be multiple-choice.
 
-Flutterwave
+Never create free-text questions.
 
-Bank Transfer
+Every question must have exactly:
 
-verify:
+```ts
+{
+  question: string,
+  options: string[],
+  correctIndex: number,
+  explanation: string
+}
+```
 
-initialization
+Use the existing quiz data structure.
 
-verification
+Do not create another quiz model.
 
-webhook
+---
 
-signature verification
+# 14. QUIZ QUALITY
 
-duplicate webhook
+Questions must be application-focused.
 
-refund
+Target distribution:
 
-timeout
+20% knowledge
 
-provider mismatch
+40% scenario/application
 
-amount mismatch
+20% tool selection
 
-currency mismatch
+20% evaluation/decision making
 
-unknown state
+Avoid trivial questions.
 
-reconciliation
+Do not create:
 
-Do not claim live integration unless sandbox/live testing actually occurred.
+"What does AI stand for?"
 
-45. FINANCIAL INTEGRITY AUDIT 
+and consider that sufficient.
 
-This is mandatory.
+Instead, ask things such as:
 
-For all posted ledger transactions:
+---
 
-debits == credits 
+### Question
 
-must hold.
+A manager asks an AI tool for today's market statistics. The answer contains exact numbers but provides no sources. What is the best next step?
 
-Run a full reconciliation.
+A. Ask the AI the same question again.
 
-Check:
+B. Add "be 100% accurate" to the prompt.
 
-Wallet
+C. Verify the figures using current authoritative sources.
 
-LedgerAccount
+D. Assume the numbers are correct because they are specific.
 
-LedgerEntry
+Correct:
 
-Transaction
+C
 
-Hold
+Explanation:
 
-Settlement
+Specific or confident AI output is not evidence of accuracy. Current factual claims should be verified using authoritative sources.
 
-Payment
+---
 
-Contribution
+### Question
 
-Payout
+You need to analyze a dataset containing 100,000 transaction records. Which approach is most appropriate?
 
-Circle
+A. Paste all 100,000 records into a chatbot.
 
-46. FINANCIAL TRACE TEST 
+B. Ask the chatbot to estimate the totals.
 
-Pick a real test contribution and trace:
+C. Use an appropriate data-analysis/database workflow and use AI where it helps with analysis or explanation.
 
-Circle ↓ Contribution Obligation ↓ PaymentIntent ↓ PaymentAttempt ↓ Provider reference ↓ Payment confirmation ↓ Wallet transaction ↓ Ledger entries ↓ Contribution paid ↓ Payout allocation ↓ Wallet transfer ↓ Recipient wallet ↓ Payout completed 
+D. Ask the AI to identify the answer from a random sample and assume the same result.
 
-Every step must have a durable reference.
+Correct:
 
-No orphaned financial states.
+C
 
-47. DUPLICATE MONEY TEST 
+Explanation:
 
-Test deliberate duplicates:
+Large structured datasets are better handled by appropriate computational/data tools. AI can assist with analysis, transformation, explanation, and workflow design.
 
-duplicate payment webhook
+---
 
-duplicate payment attempt
+### Question
 
-duplicate contribution event
+Which instruction gives an AI system the most useful context?
 
-duplicate payout worker
+A. "Write something good."
 
-duplicate cycle worker
+B. "Explain this."
 
-duplicate wallet transfer request
+C. "Write a 300-word explanation for a first-year computer science student who has never used an API. Include one simple example."
 
-duplicate settlement
+D. "Give me the smartest answer possible."
 
-Expected:
+Correct:
 
-NO duplicate financial effect.
+C
 
-48. CONCURRENCY AUDIT 
+Explanation:
 
-Simulate:
+The instruction establishes audience, purpose, length, subject context, and expected output.
 
-two simultaneous payments
+---
 
-two simultaneous webhooks
+# 15. QUIZ DESIGN FOR ADVANCED STAGES
 
-two simultaneous contribution confirmations
-
-two simultaneous missed-payment workers
-
-two simultaneous payout workers
-
-two simultaneous cycle-advance workers
-
-two simultaneous account deletion requests
-
-Expected:
-
-safe, deterministic outcome.
-
-49. CRASH RECOVERY 
-
-Simulate process failure:
-
-after database commit
-
-before event publish
-
-during worker task
-
-during payout allocation
-
-during webhook processing
-
-during account deletion
-
-during recommendation generation
-
-Verify system can recover.
-
-The Outbox should prevent lost important events.
-
-50. DATABASE FAILURE 
-
-Test:
-
-PostgreSQL unavailable
-
-Redis unavailable
-
-Celery unavailable
-
-Provider unavailable
-
-The system must degrade appropriately.
-
-Financial operations should never report success when the database transaction failed.
-
-51. REDIS FAILURE 
-
-Verify existing policies.
-
-Redis down must NOT produce:
-
-silent authentication bypass
-
-unlimited OTP requests
-
-unlimited login attempts
-
-unsafe payment retry
-
-duplicate payout
-
-uncontrolled recommendation behavior
-
-Follow existing fail-safe behavior.
-
-52. CELERY FAILURE 
-
-If Celery is down:
-
-determine which operations:
-
-must fail
-
-may be queued later
-
-may execute synchronously
-
-must become reviewable
-
-Do not silently lose events/tasks.
-
-53. OUTBOX DRAINING 
-
-Test:
-
-Outbox pending
-
-Outbox processing
-
-Outbox retry
-
-Outbox duplicate
-
-Subscriber failure
-
-Dead-letter/error state if supported
-
-The event system must be observable.
-
-54. OBSERVABILITY 
-
-Verify:
-
-structured logs
-
-correlation IDs
-
-Sentry
-
-health endpoints
-
-readiness
-
-liveness
-
-worker health
-
-database health
-
-Redis health
-
-provider health
-
-payment health
-
-outbox health
-
-reconciliation health
-
-55. MONITORING REQUIREMENTS 
-
-Produce an operational list of metrics that should be monitored:
-
-Authentication failures
-
-OTP delivery failures
-
-Identity verification failures
-
-Payment failures
-
-Payment unknown states
-
-Webhook failures
-
-Webhook duplicates
-
-Wallet reconciliation mismatches
-
-Contribution misses
-
-Payout failures
-
-Risk review cases
-
-Recommendation generation failures
-
-Outbox backlog
-
-Celery queue backlog
-
-Database errors
-
-Redis errors
-
-Account deletion failures
-
-56. HEALTH ENDPOINTS 
-
-Verify:
-
-/health/live /health/ready /health 
-
-They must not expose secrets.
-
-They must distinguish:
-
-healthy
-
-degraded
-
-unavailable
-
-Do not make health endpoints themselves expensive.
-
-57. API CONTRACT AUDIT 
-
-For every endpoint:
-
-verify:
-
-authentication requirement authorization validation response status response schema error schema pagination rate limits idempotency audit behavior 
-
-Build a machine-readable API inventory if practical.
-
-58. API ERROR QUALITY 
-
-Ensure user-facing errors are:
-
-understandable stable safe actionable 
-
-Avoid:
-
-"IntegrityError"
-
-"NoneType has no attribute..."
-
-"Provider exception..."
-
-"Forbidden"
-
-when a clearer explanation is safe.
-
-59. RATE LIMITING 
-
-Audit every abuse-sensitive operation:
-
-registration
-
-login
-
-OTP request
-
-OTP verification
-
-PIN reset
-
-payment creation
-
-payment verification
-
-refund
-
-webhook endpoints
-
-account deletion
-
-recommendation feedback
-
-reporting
-
-risk review actions
-
-60. BRUTE FORCE / ABUSE 
-
-Test:
-
-OTP brute force
-
-PIN brute force
-
-login enumeration
-
-refresh abuse
-
-payment spam
-
-webhook spam
-
-recommendation scraping
-
-circle join spam
-
-invitation code brute force
-
-Ensure rate limits and authorization are meaningful.
-
-61. INVITATION CODE SECURITY 
-
-Test:
-
-guessing
-
-enumeration
-
-expired codes
-
-reused codes
-
-cancelled codes
-
-capacity races
-
-private-circle leakage
-
-An invitation code must not expose private circle details before the appropriate stage.
-
-62. PUBLIC PROFILE AUDIT 
-
-Review:
-
-/users/{id}/public-profile
-
-Ensure it does NOT expose:
-
-phone
-
-email
-
-government ID
-
-bank account
-
-private risk details
-
-private security information
-
-private transactions
-
-sensitive recommendations
-
-unless explicitly designed and authorized.
-
-63. RISK PROFILE PRIVACY 
-
-Review Risk APIs carefully.
-
-Organizers should only receive the information necessary to make a circle decision.
-
-Do not expose:
-
-fraud internals
-
-device fingerprints
-
-security-event details
-
-private account links
-
-sensitive identity information
-
-64. RECOMMENDATION PRIVACY 
-
-Ensure recommendation logic does not reveal:
-
-private-circle membership
-
-private mutual connections
-
-hidden risk information
-
-confidential financial data
-
-exact location
-
-private preferences
-
-65. LOCATION AUDIT 
-
-If location is used:
-
-verify:
-
-permission
-
-consent
-
-precision
-
-storage
-
-retention
-
-exposure
-
-deletion
-
-If location is not actually needed:
-
-remove unnecessary collection.
-
-66. CONTACTS AUDIT 
-
-If contacts are used anywhere:
-
-determine exactly why.
-
-Do not request broad address-book access simply to find mutual members.
-
-If a contacts feature exists, use the platform's privacy-minimizing mechanisms and verify current store rules before release.
-
-Do not collect contacts without a clear need and user understanding.
-
-67. CAMERA / FACE VERIFICATION AUDIT 
-
-Verify:
-
-permission request timing
-
-prominent explanation
-
-consent
-
-failure flow
-
-retry
-
-storage
-
-cleanup
-
-third-party transfer
-
-privacy disclosure
-
-Do not request camera permission on first launch if it is not yet needed.
-
-68. NOTIFICATIONS 
-
-Users should be able to control notifications where appropriate.
-
-Audit:
-
-push notifications
-
-SMS
-
-email
-
-marketing messages
-
-financial alerts
-
-security alerts
-
-Mandatory security notifications must be distinguished from optional marketing.
-
-69. MARKETING CONSENT 
-
-Do not treat:
-
-"account created"
-
-as:
-
-"marketing consent."
-
-Separate:
-
-transactional communication
-
-security communication
-
-marketing communication
-
-70. ACCOUNT DELETION NOTIFICATION 
-
-If deletion is asynchronous:
-
-show:
-
-requested
-
-processing
-
-completed
-
-failed/requires-review
-
-The user should understand what happens next.
-
-71. USER DATA AFTER DELETION 
-
-Create a formal data lifecycle matrix:
-
-Data Type Deletion behavior Retention requirement Anonymized? Timeframe Owner Reason 
-
-Include:
-
-Profile
-
-Credentials
-
-Devices
-
-TrustProfile
-
-TrustEvents
-
-KYC references
-
-Face verification records
-
-Wallet
-
-Ledger
-
-Payments
-
-Contributions
-
-Circles
-
-Risk
-
-Fraud cases
-
-Recommendations
-
-Feedback
-
-Audit logs
-
-Outbox records
-
-Support data
-
-72. DATA ACCESS CONTROL 
-
-For each sensitive model:
-
-define:
-
-User
-
-Organizer
-
-Admin
-
-Risk reviewer
-
-Support
-
-System worker
-
-No role should have more access than necessary.
-
-73. ADMIN AUDIT 
-
-Every privileged admin operation should be:
-
-authenticated
-
-authorized
-
-audited
-
-reasoned
-
-traceable
-
-Especially:
-
-trust override
-
-suspension
-
-reinstate
-
-ban
-
-risk review
-
-refund
-
-financial adjustment
-
-user lookup
-
-data export
-
-account deletion intervention
-
-74. ADMIN SELF-PROTECTION 
-
-Test:
-
-admin viewing own account
-
-admin viewing another admin
-
-normal user hitting admin endpoints
-
-admin trying unauthorized admin operation
-
-role escalation
-
-object-level admin restrictions
-
-Do not assume "admin route" means secure.
-
-75. AUDIT LOG INTEGRITY 
-
-Review:
-
-who
-
-what
-
-when
-
-why
-
-target
-
-correlation ID
-
-before/after
-
-Audit logs must not be casually editable/deletable.
-
-76. DATA RACE AUDIT 
-
-Search code for:
-
-read → check → write
-
-patterns where a database-level guard is required.
-
-Pay special attention to:
-
-wallet payment contribution payout membership cycle progression account deletion idempotency invitation approval risk cases 77. STATE MACHINE AUDIT 
-
-For EVERY major domain, define allowed state transitions.
-
-Authentication
-
-Circle
-
-Membership
-
-Contribution
-
-Payment
-
-Wallet Transaction
-
-Hold
-
-Settlement
-
-Payout
-
-Risk Review
-
-Fraud Case
-
-Account Deletion
-
-Verify:
-
-illegal transitions are rejected.
-
-78. DATA CONSISTENCY AUDIT 
-
-Search for duplicated representations.
+Later questions should require judgment.
 
 Example:
 
-If:
+An AI coding agent modifies several files and reports that all tests pass. You inspect the diff and notice that it changed authentication logic unrelated to your original task. What should you do?
 
-Wallet balance
+A. Accept the changes because the tests passed.
 
-exists somewhere outside Wallet
+B. Accept the changes because an AI agent knows the codebase.
 
-determine whether it can drift.
+C. Review the changes, revert unrelated modifications, and verify the intended behavior independently.
 
-If:
+D. Delete the project and start again.
 
-Circle contribution total
+Correct:
 
-exists separately from Contribution/Wallet
+C
 
-ensure it is clearly derived/read-model data.
+Explanation:
 
-No duplicated authoritative financial state.
+Passing tests do not automatically make unrelated changes acceptable. AI-generated changes still require human review and scope control.
 
-79. RECONCILIATION SWEEP 
+---
 
-Run all reconciliation tools.
+# 16. AI FOUNDATIONS — LESSONS
 
-At minimum:
+Create beginner-friendly lesson content around:
 
-Wallet reconciliation
+### Lesson 1
 
-Payment reconciliation
+What AI Actually Is
 
-Contribution reconciliation
+Teach:
 
-Risk reconciliation
+* AI as a broad field
+* machine learning
+* generative AI
+* models
+* products
+* tools
 
-Recommendation reconciliation
+### Lesson 2
 
-Outbox health
+How Modern AI Tools Differ
 
-Any Circle consistency checks
+Teach:
 
-All must return:
+* general assistants
+* reasoning models
+* multimodal systems
+* search/research tools
+* coding tools
+* creative tools
+* automation
+* agents
 
-zero unexplained errors.
+### Lesson 3
 
-If not:
+What AI Is Good At
 
-BLOCK release.
+Teach:
 
-80. LOAD TESTING 
+* transformation
+* summarization
+* generation
+* classification
+* brainstorming
+* explanation
+* pattern-oriented tasks
 
-Run reasonable load tests.
+### Lesson 4
 
-Do not attempt production-scale load on a developer laptop.
+Where AI Can Fail
 
-Test:
+Teach:
 
-registration bursts
+* hallucinations
+* outdated information
+* missing context
+* ambiguity
+* overconfidence
+* incorrect assumptions
 
-login bursts
+### Lesson 5
 
-recommendation requests
+When AI Is Not the Right Tool
 
-circle browsing
+Teach:
 
-payment-intent creation
+* search
+* database
+* calculator
+* traditional software
+* code
+* human judgment
 
-webhook bursts
+### Lesson 6
 
-contribution processing
+Responsible AI Use
 
-scheduler processing
+Teach:
 
-recommendation refresh
+* privacy
+* sensitive information
+* verification
+* copyright considerations
+* attribution
+* human oversight
 
-Focus on:
+---
 
-latency
+# 17. AI FOUNDATIONS PROJECT
 
-database contention
+## AI Task Triage
 
-deadlocks
-
-duplicate operations
-
-queue backlog
-
-81. N+1 AUDIT 
-
-Review high-traffic endpoints:
-
-recommendations
-
-circle dashboards
-
-member lists
-
-wallet transactions
-
-contribution summaries
-
-risk profiles
-
-admin queues
-
-Ensure no severe N+1 query pattern exists.
-
-82. PAGINATION 
-
-Any list endpoint must have safe pagination.
-
-Audit:
-
-transactions
-
-contributions
-
-circles
-
-members
-
-risk assessments
-
-audit logs
-
-recommendations
-
-notifications
-
-Use sensible maximum page sizes.
-
-Never allow:
-
-?page_size=100000000
-
-83. SORTING / FILTERING SECURITY 
-
-Audit dynamic sorting/filtering.
-
-Do not interpolate raw SQL based on user input.
-
-Use approved field mappings.
-
-84. FILE UPLOAD SECURITY 
-
-If the app accepts:
-
-face images
-
-documents
-
-profile images
-
-or other files:
-
-test:
-
-content type spoofing
-
-size limits
-
-malicious file names
-
-path traversal
-
-storage access
-
-temporary file cleanup
-
-virus/malware scanning requirements if applicable
-
-public/private access
-
-retention/deletion
-
-Do not serve sensitive KYC files publicly.
-
-85. WEBHOOK SECURITY 
-
-Re-test all payment webhooks.
-
-Verify:
-
-signature
-
-replay prevention
-
-provider ID
-
-timestamp where applicable
-
-payload validation
-
-idempotency
-
-rate limiting
-
-provider-specific verification
-
-No webhook endpoint should create financial state merely because a client posted:
-
-{"status":"success"} 86. MOBILE / BACKEND CONTRACT AUDIT 
-
-If frontend/mobile code exists in another directory/repository:
-
-audit that backend APIs actually match the mobile client.
-
-Look for:
-
-stale endpoints renamed fields missing status mappings wrong enum values incorrect error handling authentication assumptions date/time assumptions currency formatting pagination mismatches 
-
-The backend passing tests is not enough if the app cannot consume it.
-
-87. STORE-READINESS AUDIT 
-
-Create:
-
-docs/STORE_READINESS.md 
-
-Audit both:
-
-Apple App Store
-
-Google Play
-
-This is not a guarantee of approval.
-
-It is a structured preparation audit.
-
-88. APPLE CHECKLIST 
-
-Verify at minimum:
-
-account creation in-app account deletion privacy policy accurate privacy disclosures legal entity ownership app functionality matches description backend accessible to reviewers review/demo account where required non-obvious features documented financial-service disclosures where applicable permissions requested only when needed permission explanations user control over data no broken login no inaccessible backend no placeholder content no misleading claims 
-
-Apple explicitly asks developers to test for crashes/bugs, provide App Review access, and keep backend services live and accessible during review. Financial-service apps can also require submission by the legal entity providing the service.
-
-89. GOOGLE PLAY CHECKLIST 
-
-Verify at minimum:
-
-account deletion in-app external account-deletion webpage privacy policy Data Safety accuracy financial features declaration developer verification current target SDK requirements permissions user data disclosures UGC requirements where applicable content rating app access/demo credentials account deletion/data handling financial disclosures API/backend availability 
-
-Google currently requires financial-feature declarations for apps with financial features and requires account deletion both in-app and via an external web resource.
-
-Also check current Play deadlines before submission, since policies and target API requirements change. Google currently lists an August 31, 2026 target-API deadline among its current policy reminders.
-
-90. UGC STORE AUDIT 
-
-Determine whether Ajo actually qualifies as an app hosting UGC.
-
-If yes:
-
-verify:
-
-Terms of Use
-
-reporting
-
-blocking
-
-moderation
-
-moderation queue
-
-content removal
-
-abuse handling
-
-appeal/review process
-
-Google currently requires robust moderation for UGC and specifically requires in-app reporting and blocking functionality.
-
-Do not add unnecessary social features purely for compliance.
-
-91. FINANCIAL APP DISCLOSURE 
-
-Ajo provides financial functionality.
-
-Do not assume ordinary app-store rules are sufficient.
-
-Verify current:
-
-Google Play Financial Features declaration
-
-regional requirements
-
-provider requirements
-
-financial service classification
-
-required disclosures
-
-legal entity information
-
-Apple submission requirements for financial services
-
-The system should flag legal/regulatory questions for human/legal review rather than making unsupported claims.
-
-92. NIGERIA REGULATORY REVIEW 
-
-Because the initial operating market is Nigeria:
-
-Create:
-
-docs/NIGERIA_COMPLIANCE_REVIEW.md 
-
-The audit should identify areas requiring legal/compliance confirmation.
-
-Potential categories:
-
-payment services wallet structure cooperative finance KYC AML/PEP screening data protection biometric handling financial record retention consumer protection dispute handling money movement payout operations 
-
-Do not claim:
-
-"Compliant with Nigerian law"
-
-unless verified by qualified legal/compliance professionals.
-
-Instead produce:
-
-READY
-
-NEEDS REVIEW
-
-UNKNOWN
-
-for each area.
-
-93. THIRD-PARTY DATA SHARING 
-
-Inventory every external provider:
-
-Dojah
-
-Termii
-
-Twilio
-
-Paystack
-
-Monnify
-
-Flutterwave
-
-Sentry
-
-Cloud services
-
-Analytics providers
-
-Any storage providers
-
-For each:
-
-what data is sent
-
-why
-
-where
-
-how long
-
-under what user notice/consent
-
-whether the user expects it
-
-94. DATA DISCLOSURE MATRIX 
-
-Create:
-
-docs/DATA_INVENTORY.md 
-
-With:
-
-Data Source Purpose Storage Third Party User Visible? Sensitive? Retention Deletion Consent 
-
-This becomes the basis for:
-
-Privacy Policy
-
-App Store privacy answers
-
-Google Data Safety answers
-
-internal security review
-
-95. APP PERMISSIONS AUDIT 
-
-Inventory mobile permissions.
-
-For each:
-
-camera
-
-location
-
-notifications
-
-contacts
-
-photos
-
-microphone
-
-biometrics
-
-storage
-
-etc.
-
-Ask:
-
-Is it required?
-
-Is it requested only when needed?
-
-Is there a fallback?
-
-What happens when denied?
-
-Is the explanation clear?
-
-96. USER RIGHTS / AUTONOMY MATRIX 
-
-Create:
-
-docs/USER_AUTONOMY.md 
-
-With:
-
-Action Can user do it? Where? Conditions What happens? Why restricted? Admin override? Data retained? 
-
-Include at least:
-
-Account deletion
-
-Data access
-
-Data correction
-
-PIN change
-
-PIN reset
-
-Session logout
-
-Device revocation
-
-Circle exit
-
-Invitation decline
-
-Join request cancellation
-
-Payment cancellation
-
-Refund request
-
-Dispute
-
-Report user
-
-Block user
-
-Recommendation dismissal
-
-Notification preferences
-
-Marketing consent
-
-97. DISPUTE SYSTEM 
-
-Audit disputes across:
-
-Payment
-
-Contribution
-
-Payout
-
-Circle
-
-Organizer
-
-Member
-
-Risk
-
-For each:
-
-can user open dispute?
-
-Can they see status?
-
-Can they provide evidence?
-
-Can they withdraw?
-
-Can admin resolve?
-
-Is resolution audited?
-
-Does resolution update relevant risk/trust data?
-
-98. APPEAL SYSTEM 
-
-For consequential decisions:
-
-suspension
-
-ban
-
-join rejection
-
-risk review
-
-fraud case
-
-account restrictions
-
-determine whether there is an appropriate:
-
-review
-
-appeal
-
-support
-
-resolution path.
-
-Do not invent a legal right.
-
-Document product-level appeal mechanisms where appropriate.
-
-99. SUPPORT ESCALATION 
-
-There must be a recoverable path when automation fails.
+The learner receives ten realistic tasks.
 
 Examples:
 
-payment stuck
+1. "Find today's USD/NGN exchange rate."
+2. "Summarize a 10-page document."
+3. "Calculate 100,000 transaction totals."
+4. "Generate five YouTube concepts."
+5. "Debug a React component."
+6. "Generate an image concept."
+7. "Research a current market trend."
+8. "Automate repetitive email classification."
+9. "Make a legal decision with serious consequences."
+10. "Build a customer-support workflow."
 
-verification stuck
+For every task, learner chooses an appropriate approach:
 
-account deletion stuck
+* AI assistant
+* search/research
+* code/data tool
+* creative AI
+* automation
+* human judgment
+* combination
 
-payout stuck
+Project goal:
 
-risk review stuck
+Teach tool selection.
 
-circle dispute
+---
 
-provider mismatch
+# 18. AI FLUENCY PROJECT
 
-The product must not leave the user permanently blocked with no explanation or support route.
+## Personal AI Workbench
 
-100. FAILURE UX 
+Learner selects a recurring task.
 
-For every important failure, ensure the user gets:
+Required components:
 
-what happened
+* task definition
+* context
+* desired output
+* constraints
+* examples
+* review criteria
+* reusable instruction
+* iteration
 
-what is safe
+The learner should end with a repeatable workflow.
 
-what happens next
+---
 
-whether money moved
+# 19. AI RESEARCH PROJECT
 
-whether action is retryable
+## Verified AI Research Brief
 
-whether support is needed
+Learner must:
 
-Example:
+1. formulate a question
+2. identify what must be current
+3. search
+4. gather sources
+5. compare sources
+6. identify unsupported claims
+7. verify important statements
+8. synthesize findings
+9. produce final brief
 
-BAD:
+The project should emphasize:
 
-"Something went wrong."
+AI output ≠ evidence.
 
-BETTER:
+---
 
-"Your payment could not be confirmed yet. No contribution has been recorded. You can retry after checking your payment status."
+# 20. AI CONTENT PROJECT
 
-101. PRODUCTION CONFIGURATION 
-
-Verify:
-
-development
-
-testing
-
-staging
-
-production
-
-configuration separation.
-
-Ensure production:
-
-DEBUG=false
-
-test providers disabled
-
-console OTP disabled
-
-console payment provider disabled
-
-sandbox provider disabled unless explicitly intended
-
-secrets loaded securely
-
-CORS restricted
-
-allowed hosts restricted
-
-secure cookies/tokens where applicable
-
-HTTPS enforced
-
-HSTS enabled
-
-102. CORS 
-
-Audit:
-
-allowed origins
-
-credentials
-
-methods
-
-headers
-
-Do not use:
-
-* 
-
-with credentials in production.
-
-103. CSRF / BROWSER SECURITY 
-
-Depending on API authentication architecture:
-
-verify appropriate:
-
-CSRF
-
-cookie
-
-Authorization-header
-
-SameSite
-
-CORS
-
-browser security
-
-behavior.
-
-Do not add unnecessary middleware blindly.
-
-104. SECURITY HEADERS 
-
-Verify existing security headers:
-
-HSTS
-
-X-Content-Type-Options
-
-X-Frame-Options
-
-Referrer-Policy
-
-appropriate Content Security Policy where applicable
-
-Do not break mobile API clients.
-
-105. DATABASE SECURITY 
-
-Verify:
-
-least privilege database user
-
-no public DB exposure
-
-TLS where required
-
-backups
-
-restore process
-
-migrations
-
-connection pool limits
-
-timeouts
-
-slow query monitoring where available
-
-106. REDIS SECURITY 
-
-Verify:
-
-authentication where production requires it
-
-network restriction
-
-timeouts
-
-no sensitive long-term data
-
-key expiration
-
-namespace separation
-
-107. BACKUPS 
-
-Verify a real backup/restore strategy exists.
-
-At minimum document:
-
-PostgreSQL backup
-
-restore
-
-Redis recovery expectations
-
-object storage backup if applicable
-
-KYC/document backup requirements
-
-Do not call the system production-ready without a recovery strategy.
-
-108. DISASTER RECOVERY 
+## AI Content Package
 
 Create:
 
-docs/DISASTER_RECOVERY.md 
+* content objective
+* target audience
+* research
+* topic
+* angle
+* outline
+* draft
+* editing
+* final version
+* repurposed version
 
-Define:
+---
 
-what happens if:
+# 21. AI YOUTUBE PROJECT
 
-database lost
+## AI-Assisted YouTube Video
 
-Redis lost
+Deliver:
 
-worker lost
+* audience
+* topic
+* research
+* hook
+* outline
+* script
+* narration
+* visual plan
+* final video
+* thumbnail
+* title
+* description
 
-provider unavailable
+Do not require paid AI software.
 
-region outage
+Allow equivalent free/local workflows where appropriate.
 
-deployment failure
+---
 
-bad migration
+# 22. AI SOFTWARE PROJECT
 
-corrupt event
+## Build a Website With AI
 
-Provide:
+Learner should:
 
-backup
+* define requirements
+* use AI to plan
+* implement
+* review generated code
+* debug
+* test
+* deploy if possible
 
-restore
+The learner must understand what was generated.
 
-rollback
+Do not teach:
 
-reconciliation
+"accept AI code without reviewing it."
 
-replay
+---
 
-recovery procedures
+# 23. AI AUTOMATION PROJECT
 
-109. MIGRATION SAFETY 
-
-Test:
-
-clean installation
-
-upgrade from current database
-
-rollback where supported
-
-backup before migration
-
-data preservation
-
-No migration may silently destroy financial records.
-
-110. DEPLOYMENT TEST 
-
-Build a staging deployment equivalent to production.
-
-Verify:
-
-API
-
-worker
-
-beat/scheduler
-
-PostgreSQL
-
-Redis
-
-provider configuration
-
-health checks
-
-TLS
-
-logging
-
-Sentry
-
-migrations
-
-outbox
-
-scheduled tasks
-
-111. SMOKE TEST 
-
-After deployment:
-
-register test user
-
-verify
-
-login
-
-create private circle
-
-join circle
-
-activate test circle
-
-create contribution
-
-simulate payment
-
-verify wallet
-
-verify ledger
-
-simulate missed payment
-
-verify penalty
-
-verify risk
-
-verify recommendation
-
-delete test account
-
-verify deletion behavior
-
-112. ROLLBACK TEST 
-
-Perform a controlled rollback.
-
-Verify:
-
-API version compatibility database compatibility event compatibility client compatibility financial state integrity 
-
-Do not assume rollback works because deployment succeeded.
-
-113. BACKWARD COMPATIBILITY 
-
-Check:
-
-mobile app version N
-
-backend version N+1
-
-where appropriate.
-
-Avoid breaking:
-
-API fields
-
-enums
-
-status values
-
-event payloads
-
-authentication behavior
-
-unless explicitly versioned.
-
-114. EVENT VERSIONING 
-
-Every critical domain event should have:
-
-event type
-
-version
-
-event ID
-
-timestamp
-
-correlation ID
-
-aggregate ID
-
-payload
-
-Verify no event consumer depends on undocumented fields.
-
-115. TEST OLD EVENTS 
-
-If the system replays events:
-
-test old event versions.
-
-Do not break historical events.
-
-116. PERFORMANCE REVIEW 
-
-Measure:
-
-login latency
-
-circle list latency
-
-recommendation latency
-
-wallet balance latency
-
-payment intent creation
-
-webhook processing
-
-contribution scheduler
-
-risk recalculation
-
-recommendation generation
-
-Use realistic test data.
-
-117. DATABASE QUERY REVIEW 
-
-Capture slow queries.
-
-Look for:
-
-N+1
-
-missing indexes
-
-unbounded scans
-
-large joins
-
-unnecessary serialization
-
-unbounded history queries
-
-118. MEMORY / WORKER REVIEW 
-
-Verify:
-
-Celery worker memory
-
-task duration
-
-retry storms
-
-queue backlog
-
-database connection exhaustion
-
-Redis connection count
-
-API worker count
-
-Do not assume a single worker configuration is sufficient for production.
-
-119. RATE / LIMIT REVIEW 
-
-Define safe limits for:
-
-register
-
-login
-
-OTP
-
-KYC
-
-payment
-
-webhooks
-
-contribution creation
-
-recommendations
-
-admin search
-
-data export
-
-deletion
-
-Do not allow abusive clients to exhaust resources.
-
-120. TEST DATA CLEANUP 
-
-Ensure test fixtures do not accidentally:
-
-send real payments trigger real SMS trigger real KYC send real emails create production user data 
-
-Use explicit sandbox/test environments.
-
-121. OBSERVABILITY DRILL 
-
-Deliberately generate:
-
-login failure
-
-payment failure
-
-provider timeout
-
-contribution failure
-
-payout failure
-
-risk review
-
-recommendation failure
-
-Then verify:
-
-logs
-
-correlation IDs
-
-Sentry
-
-audit trail
-
-admin visibility
-
-recovery path
-
-122. SECURITY VULNERABILITY SCAN 
-
-Run appropriate static/dependency security checks available in the environment.
-
-Inspect:
-
-outdated dependencies
-
-known vulnerabilities
-
-unsafe deserialization
-
-SQL injection
-
-path traversal
-
-SSRF
-
-request forgery
-
-authorization bypass
-
-secret exposure
-
-unsafe file handling
-
-dependency supply-chain issues
-
-Do not blindly auto-upgrade every dependency.
-
-Assess compatibility first.
-
-123. PENETRATION-STYLE TESTING 
-
-Test attack scenarios:
-
-account enumeration
-
-OTP brute force
-
-PIN brute force
-
-refresh token replay
-
-session theft
-
-horizontal privilege escalation
-
-vertical privilege escalation
-
-invitation code brute force
-
-payment replay
-
-webhook replay
-
-duplicate payment
-
-payout replay
-
-IDOR
-
-admin endpoint abuse
-
-data-export abuse
-
-account-deletion abuse
-
-recommendation scraping
-
-fraud-case access
-
-124. DATA CONSISTENCY AFTER ATTACKS 
-
-After security tests:
-
-run:
-
-wallet reconciliation
-
-payment reconciliation
-
-contribution reconciliation
-
-outbox checks
-
-risk checks
-
-recommendation checks
-
-The system must not only reject attacks.
-
-It must remain financially consistent afterward.
-
-125. USER EXPERIENCE CONSISTENCY 
-
-Audit terminology across all seven phases.
-
-Do not call something:
-
-"Verified" in one screen
-
-and:
-
-"Identity complete" somewhere else
-
-unless intended.
-
-Standardize:
-
-Trust Index
-
-Risk
-
-Match Score
-
-Circle
-
-Contribution
-
-Payout
-
-Wallet
-
-Available Balance
-
-Held Funds
-
-Pending
-
-Completed
-
-Failed
-
-126. ACCESSIBILITY 
-
-Audit mobile/app UX for:
-
-text size
-
-contrast
-
-screen reader labels
-
-button accessibility
-
-keyboard navigation where applicable
-
-error states
-
-loading states
-
-empty states
-
-confirmation dialogs
-
-destructive actions
-
-Account deletion
-
-Payment confirmation
-
-Risk warnings
-
-127. DESTRUCTIVE ACTION CONFIRMATION 
-
-Require meaningful confirmation for:
-
-account deletion
-
-circle cancellation
-
-large payment actions
-
-refund
-
-admin ban
-
-penalty waiver
-
-payout operations
-
-Avoid accidental destructive actions.
-
-128. USER CONFIRMATION QUALITY 
-
-For irreversible actions:
-
-show:
-
-what will happen
-
-what cannot be undone
-
-what will remain
-
-what will be deleted
-
-what financial obligations remain
-
-how to contact support
-
-Do not use vague:
-
-"Are you sure?"
-
-129. ACCOUNT DELETION CONFIRMATION 
-
-Before deletion:
-
-show a summary.
+## AI Workflow Automation
 
 Example:
 
-"You currently have:
+```text
+Form submission
+↓
+AI classification
+↓
+Information extraction
+↓
+Routing
+↓
+Draft response
+↓
+Human review
+↓
+Record result
+```
 
-1 active circle
+Use the existing project model.
 
-₦20,000 pending contribution
+---
 
-₦5,000 available wallet balance
+# 24. AI AGENT PROJECT
 
-1 pending payout"
+## AI Research Agent
 
-Then clearly explain:
+The learner should design or build a workflow where an AI agent:
 
-what must be resolved
+* accepts a research question
+* uses approved tools
+* collects evidence
+* structures findings
+* cites/links sources
+* returns a bounded output
 
-what data will be removed
+Teach:
 
-what records may remain
+Not every task needs an agent.
 
-Do not hide this information.
+---
 
-130. RELEASE DATA CHECKLIST 
+# 25. AI ENGINEERING PROJECT
 
-Create:
+## Build a Small AI Application
 
-docs/RELEASE_DATA_CHECKLIST.md 
+Possible project:
 
-Include:
+* document Q&A
+* study assistant
+* research assistant
+* structured data extractor
+* support assistant
 
-privacy policy
+Use free/local options when possible.
 
-terms
+---
 
-support contact
+# 26. AI DESIGN PROJECT
 
-deletion URL
+## AI-Assisted Product Concept
 
-data export
+Deliver:
 
-store privacy declarations
+* product problem
+* audience
+* visual direction
+* concepts
+* generated alternatives
+* selected direction
+* refined design
+* explanation of design decisions
 
-Google Data Safety
+Teach human judgment.
 
-financial features declaration
+---
 
-provider disclosures
+# 27. RESOURCES — FREE ONLY FOR THE FREE LEARNING PATH
 
-KYC disclosures
+The following resource set has been researched and should be included only after verifying the live URL during implementation.
 
-risk explanation
+### OpenAI Academy — AI Foundations
 
-UGC moderation if applicable
+URL:
 
-account ownership/legal entity
+https://openai.com/academy/ai-fundamentals/
 
-131. STORE REVIEW TEST ACCOUNT 
+Purpose:
 
-Prepare store-review accounts where required.
+AI basics, how AI works, use cases, responsible use.
 
-Do NOT use real customer accounts.
+---
 
-Create safe demo data.
+### OpenAI Academy — AI Foundations Course
 
-Ensure review credentials can access:
+URL:
 
-onboarding circle discovery recommendation engine wallet screens payment sandbox sample history 
+https://academy.openai.com/public/courses/ai-foundations-juzjs?autoEnroll=true
 
-without requiring unsupported external setup.
+Purpose:
 
-Apple asks developers to provide an active demo account or fully featured demo mode for account-based apps and keep backend services available to reviewers.
+Hands-on introduction to AI, prompting, context, review, responsible use.
 
-132. STORE METADATA AUDIT 
+OpenAI currently states the Academy courses are free and available globally to anyone with a ChatGPT account.
 
-Compare:
+---
 
-App Store description
+### OpenAI Academy — Getting Started With ChatGPT
 
-Google Play description
+URL:
 
-screenshots
+https://openai.com/academy/getting-started/
 
-feature list
+Purpose:
 
-actual functionality
+Practical introduction to ChatGPT.
 
-No feature may be advertised if it does not work.
+Use this as a supplementary resource, not the entire curriculum.
 
-No misleading financial claims.
+OpenAI's current guide covers practical prompting, tools, files, search/deep research, image creation, projects and workflows.
 
-No claims such as:
+---
 
-"guaranteed savings"
+### OpenAI Academy — Applied AI Foundations
 
-"fraud-proof"
+URL:
 
-"100% secure"
+https://academy.openai.com/
 
-"risk-free"
+Use the current Academy course listing to link to Applied AI Foundations.
 
-unless scientifically/legal appropriate.
+Purpose:
 
-133. FINANCIAL CLAIM AUDIT 
+Move from individual prompts to repeatable workflows.
 
-Avoid misleading claims such as:
+OpenAI currently describes this as breaking recurring work into steps, deciding where AI helps, and adding review points.
 
-"guaranteed return"
+---
 
-"guaranteed payout"
+### OpenAI Academy — Agents & Workflows
 
-"risk-free"
+URL:
 
-"bank-level security"
+https://academy.openai.com/
 
-unless appropriately qualified and supported.
+Use the current course listing to link to Agents & Workflows.
 
-134. SECURITY CLAIM AUDIT 
+Purpose:
 
-Do not advertise:
+Structured agent/workflow thinking.
 
-"100% fraud protection"
+OpenAI currently describes this course as practicing how to direct agents, provide context, define outputs, set boundaries, review drafts and refine workflows.
 
-"impossible to hack"
+---
 
-"guaranteed security"
+### Microsoft Learn — Introduction to Generative AI
 
-Use factual descriptions:
+URL:
 
-identity verification
+https://learn.microsoft.com/en-us/training/modules/intro-generative-ai-explore-basics/
 
-transaction monitoring
+Purpose:
 
-risk controls
+Beginner introduction to generative AI, LLMs, model comparison, critical thinking and responsible use.
 
-auditing
+Microsoft currently lists it as a beginner module with an assessment.
 
-135. STORE REJECTION SIMULATION 
+---
 
-Act as a hostile app reviewer.
+### Microsoft Learn — What Is Generative AI?
 
-Ask:
+URL:
 
-Can I register?
+https://learn.microsoft.com/en-us/training/modules/what-generative-ai/
 
-Can I verify?
+Purpose:
 
-Can I log in?
+Generative AI fundamentals and responsible use.
 
-Can I delete?
+---
 
-Can I understand payments?
+### Microsoft — Generative AI for Beginners
 
-Can I access backend?
+URL:
 
-Can I test core features?
+https://learn.microsoft.com/en-us/shows/generative-ai-for-beginners/
 
-Can I see privacy policy?
+Purpose:
 
-Can I report abuse?
+Technical AI/building path.
 
-Can I understand restrictions?
+Microsoft currently describes this as an 18-lesson comprehensive course.
 
-Does the app crash?
+---
 
-Does the app match its description?
+### Microsoft Learn — Generative AI and Agents
 
-Are financial claims accurate?
+URL:
 
-Do links work?
+https://learn.microsoft.com/en-us/training/modules/fundamentals-generative-ai/
 
-Are demo credentials valid?
+Purpose:
 
-136. FINAL END-TO-END PERSONA TESTS 
+Generative AI, LLMs, prompts, agents.
 
-Create test personas.
+Current module includes knowledge assessment.
 
-Persona A — New User 
+---
 
-No history.
+### Anthropic — Build With Claude
 
-Verify cold start.
+URL:
 
-Persona B — Trusted Member 
+https://www.anthropic.com/learn/build-with-claude
 
-Multiple completed circles.
+Purpose:
 
-Verify recommendations.
+Prompt engineering, evaluations, RAG and building AI applications.
 
-Persona C — Late Payer 
+Anthropic currently links learners from this resource to its interactive prompt engineering tutorial and evaluations material.
 
-Verify risk changes.
+---
 
-Persona D — Missed Payer 
+# 28. YOUTUBE RESOURCES
 
-Verify penalties and risk.
+Use YouTube only when the video materially improves the lesson.
 
-Persona E — Organizer 
+Do not add random AI influencers.
 
-Create/manage circle.
+Prefer:
 
-Verify organizer quality.
+* OpenAI
+* Anthropic
+* GitHub
+* Microsoft
+* Google
+* official product channels
+* highly reputable technical educators
 
-Persona F — Suspended User 
+Current examples already researched:
 
-Verify restricted access.
+### Microsoft — Generative AI for Beginners
 
-Persona G — User Requesting Deletion 
+Series:
 
-Verify complete lifecycle.
+https://learn.microsoft.com/en-us/shows/generative-ai-for-beginners/
 
-Persona H — High-Commitment User 
+The Microsoft page currently contains an 18-episode series covering topics including LLM fundamentals, model comparison and responsible AI.
 
-Verify recommendation filtering.
+Add individual YouTube/embedded video entries only after verifying the exact current video URL.
 
-Persona I — Public Circle Applicant 
+---
 
-Verify risk + approval.
+# 29. RESOURCE DATA
 
-Persona J — Payment Failure User 
+Use the existing resource type and shape.
 
-Verify recovery.
+For each resource store:
 
-137. FULL PERSONA MATRIX 
+* id
+* title
+* description
+* url
+* type
+* free: true
+* source/provider
 
-For each persona test:
+If the repository already supports additional metadata, you may add:
 
-Authentication
+* verifiedAt
+* level
+* recommendedFor
+* notes
 
-Trust
+But only if this fits the existing data architecture.
 
-Circle
+Do NOT build an elaborate new resource CMS.
 
-Contribution
+---
 
-Payment
+# 30. IMPORTANT RESOURCE RULE
 
-Wallet
-
-Risk
-
-Recommendation
-
-Autonomy
-
-Deletion
-
-Support
-
-The goal is to test the user journey as a whole.
-
-138. ACCOUNT DELETION TEST MATRIX 
-
-Test deletion:
-
-New account
-
-Verified account
-
-Active circle
-
-Unpaid contribution
-
-Paid contribution history
-
-Pending payment
-
-Completed payment
-
-Wallet balance
-
-Active hold
-
-Pending payout
-
-Dispute
-
-Risk review
-
-Fraud review
-
-Organizer
-
-Private circle creator
-
-Public circle organizer
-
-User with recommendations
-
-User with UGC
-
-Ensure behavior is deliberate.
-
-139. DELETE/RETAIN REPORT 
-
-At completion create:
-
-docs/ACCOUNT_DELETION_MATRIX.md 
-
-For every entity:
-
-Entity Delete? Anonymize? Retain? Reason Owner User-visible? 
-
-This document is mandatory.
-
-140. FINAL PRIVACY AUDIT 
-
-Before release, compare:
-
-Actual DB schema
-
-Actual API
-
-Actual logs
-
-Actual events
-
-Actual third-party requests
-
-Actual mobile permissions
-
-against:
-
-Privacy Policy
-
-Terms
-
-Store disclosures
-
-Consent flows
-
-If they do not match:
-
-BLOCK release.
-
-141. FINAL FINANCIAL AUDIT 
-
-The system must be able to explain:
-
-Where every wallet balance came from.
-
-Where every contribution went.
-
-Where every payout went.
-
-Why every payment is in its current state.
-
-Which provider reference corresponds to which internal transaction.
-
-What happened to refunds.
-
-What happened to reversals.
-
-What remains held.
-
-What remains outstanding.
-
-142. FINAL TRUST/RISK AUDIT 
-
-The system must be able to explain:
-
-Why Trust changed.
-
-Why Risk changed.
-
-Why a user was reviewed.
-
-Why a circle was considered high risk.
-
-Why a recommendation was shown.
-
-Do not expose internal secrets, but internally every decision must have an evidence trail.
-
-143. FINAL RECOMMENDATION AUDIT 
-
-Every recommendation must answer:
-
-Why this circle?
-
-Why this score?
-
-Why now?
-
-Why not another circle?
-
-What data was used?
-
-How confident are we?
-
-Can the user dismiss it?
-
-Can the user browse manually?
-
-Can current eligibility be rechecked?
-
-144. FINAL EVENT AUDIT 
-
-Produce a complete event registry:
-
-Event Producer Consumer Version Payload Retry behavior Idempotency Criticality 
-
-Identify:
-
-critical events
-
-non-critical events
-
-financial events
-
-security events
-
-analytics events
-
-145. FINAL DOCUMENTATION AUDIT 
-
-Verify documentation exists and matches implementation.
-
-At minimum:
-
-Architecture
-
-Security
-
-Deployment
-
-Wallet
-
-Payments
-
-Contribution
-
-Risk
-
-Recommendation
-
-User autonomy
-
-Account deletion
-
-Privacy/data inventory
-
-Store readiness
-
-Disaster recovery
-
-Operations/runbook
-
-146. CLEAN DEPLOYMENT TEST 
-
-From a clean environment:
-
-docker compose up -d --build 
-
-Then:
-
-python -m alembic upgrade head python -m pytest app -q ruff check . ruff format --check . 
-
-Verify:
-
-all services healthy
-
-migrations current
-
-workers connected
-
-outbox operational
-
-scheduled tasks operational
-
-147. ZERO-SECRET CHECK 
-
-Before release:
-
-Search the entire repository for:
-
-KEY= SECRET= PASSWORD= TOKEN= PRIVATE_KEY BEARER api_key secret_key 
-
-Review every finding.
-
-Do not assume test credentials are safe.
-
-148. GIT RELEASE CHECK 
-
-Run:
-
-git status git diff git diff --cached git log --oneline -20 
-
-Ensure:
-
-no accidental secrets
-
-no debug files
-
-no coverage artifacts
-
-no temporary provider output
-
-no local credentials
-
-no generated junk
-
-no untracked production-critical files
-
-149. DEPENDENCY CHECK 
-
-Generate a dependency inventory.
-
-For each dependency:
-
-version
-
-purpose
-
-license if tracked
-
-security status
-
-production use
-
-Do not randomly upgrade dependencies during the audit.
-
-Create a separate upgrade recommendation if necessary.
-
-150. RELEASE BLOCKERS 
-
-Classify any issue as:
-
-BLOCKER 
-
-Cannot ship.
-
-Examples:
-
-financial inconsistency account deletion missing critical auth bypass missing provider verification data leak broken production migration payment duplication wallet mismatch unauthorized access store-critical required capability missing CRITICAL 
-
-Must fix before production unless explicitly accepted by security/legal leadership.
-
-HIGH 
-
-Fix before public release where practical.
-
-MEDIUM 
-
-Can potentially defer with documented decision.
-
-LOW 
-
-Post-release improvement.
-
-151. DO NOT HIDE PROBLEMS 
-
-If something is broken:
-
-say:
-
-BROKEN.
-
-If something was not tested:
-
-say:
-
-NOT TESTED.
-
-If something is unknown:
-
-say:
-
-UNKNOWN.
-
-If something requires legal review:
-
-say:
-
-LEGAL REVIEW REQUIRED.
-
-Do not convert uncertainty into:
-
-PASS.
-
-152. AUTOMATED RELEASE GATE 
-
-Create a reproducible command/script that runs the release checks.
+Do not require paid software for a free learning exercise.
 
 For example:
 
-python scripts/release_audit.py 
+If a workflow can be demonstrated with a free product or local tool, provide that option.
 
-or equivalent.
+If a paid tool is industry-leading but not free, it may be mentioned under:
 
-It should run:
+"Current tool options"
 
-tests migrations lint formatting reconciliation configuration validation critical integration checks 
+but it must not be the only required route for completing the free lesson.
 
-Do not create a fake "PASS" command that merely checks file existence.
+---
 
-153. CRITICAL REGRESSION SUITE 
+# 31. TOOL LANDSCAPE
 
-Create a dedicated:
+Teach categories rather than brands.
 
-tests/release/ 
+Examples:
 
-or equivalent.
+### AI assistants
 
-Include only the highest-value end-to-end tests.
+ChatGPT
+Claude
+Gemini
+Copilot
 
-This should become the pre-deployment gate.
+### AI search/research
 
-154. RELEASE TEST MATRIX 
+Perplexity
+search-enabled AI assistants
+traditional web search
 
-The release suite should include:
+### AI coding
 
-Auth Account deletion Circle lifecycle Circle membership Wallet Payment Contribution Payout Trust Risk Recommendation Events Audit Reconciliation 155. FULL REGRESSION GATE 
+GitHub Copilot
+Cursor
+Claude Code
+other current coding agents
 
-Before moving on:
+### AI creative
 
-python -m pytest app -q 
+image generation/editing
+video generation/editing
+voice/audio
 
-must pass.
+### Automation
 
-Do not hide failures by changing test collection.
+n8n
+Make
+Zapier
+APIs/webhooks
 
-156. COVERAGE 
+### AI systems
 
-Coverage should be treated as evidence, not the objective.
+RAG
+retrieval
+embeddings
+vector search
+agents
+tool calling
 
-If coverage drops:
+Update tool recommendations by current evidence when editing the data.
 
-investigate.
+---
 
-Do not add meaningless tests.
+# 32. SEO IMPLEMENTATION
 
-Critical financial/security paths must have meaningful tests even if overall coverage is already high.
+Use the existing:
 
-157. FINAL STAGING RUN 
+```text
+lib/seo/search-intents.ts
+```
 
-Perform a clean staging run with:
+or the current equivalent after inspection.
 
-real PostgreSQL
+Add AI search intents.
 
-real Redis
+Do NOT create a second SEO framework.
 
-real Celery
+---
 
-sandbox payment providers
+# 33. SEO INTENT CLUSTERS
 
-test KYC providers
+## Cluster: Beginner AI
 
-Sentry
+Queries:
 
-production-like configuration
+* how to learn AI
+* how to use AI
+* how to use AI for beginners
+* how to learn AI from scratch
+* how to use generative AI
+* how to use AI effectively
+* how to get started with AI
 
-Run the entire critical journey.
+---
 
-158. FINAL RELEASE REPORT 
+## Cluster: AI for Work
 
-Create:
+* how to use AI for work
+* how to use AI at work
+* how to use AI for productivity
+* how to automate work with AI
+* AI productivity for beginners
+* how to use ChatGPT for work
 
-docs/RELEASE_READINESS_REPORT.md 
+---
 
-It must include:
+## Cluster: Prompting
 
-Executive Summary 
+* how to write AI prompts
+* how to prompt AI
+* prompt engineering for beginners
+* how to get better AI responses
+* how to improve ChatGPT prompts
 
-Overall:
+---
 
-PASS / BLOCKED / PASS WITH ACCEPTED RISKS
+## Cluster: AI Research
 
-Test Summary 
+* how to use AI for research
+* how to research with AI
+* AI research for beginners
+* how to verify AI answers
+* how to fact check AI
+* how to use AI search
 
-Tests
+---
 
-Passed
+## Cluster: AI Coding
 
-Failed
+* how to code with AI
+* how to build software with AI
+* how to build an app with AI
+* AI coding for beginners
+* AI software development
+* how to use AI coding tools
 
-Skipped
+---
 
-Coverage
+## Cluster: AI Video
 
-Phase 1 
+* how to create videos with AI
+* how to make videos with AI
+* AI video creation
+* how to edit videos with AI
+* AI video for beginners
 
-Status
+---
 
-Findings
+## Cluster: AI YouTube
 
-Phase 2 
+* how to make YouTube videos with AI
+* AI YouTube automation
+* YouTube automation with AI
+* how to create faceless YouTube videos with AI
+* how to start an AI YouTube channel
+* how to use AI for YouTube
 
-Status
+---
 
-Findings
+## Cluster: AI Automation
 
-Phase 3 
+* AI automation for beginners
+* how to automate tasks with AI
+* how to build AI workflows
+* AI workflow automation
+* how to automate business with AI
 
-Status
+---
 
-Findings
+## Cluster: AI Agents
 
-Phase 4 
+* what are AI agents
+* how to build AI agents
+* AI agents for beginners
+* how to create AI agents
+* AI agent workflows
 
-Status
+---
 
-Findings
+## Cluster: AI Design
 
-Phase 5 
+* how to design with AI
+* AI design tools
+* AI UI design
+* AI graphic design
+* AI assisted design
 
-Status
+---
 
-Findings
+# 34. SEARCH-TO-LEARNING FUNNEL
 
-Phase 6 
+Use the existing journey system.
 
-Status
+The intended structure is:
 
-Findings
+```text
+Search Query
+↓
+Relevant TechSkillHub Page
+↓
+AI Track/Roadmap
+↓
+Guided Lesson
+↓
+Quiz
+↓
+Project
+↓
+Career/Next Skill
+```
 
-Phase 7 
+Example:
 
-Status
+```text
+"how to build software with AI"
 
-Findings
+↓
+AI Software Development page
 
-Account Autonomy 
+↓
+AI Software Development roadmap
 
-Status
+↓
+AI coding stage
 
-Findings
+↓
+quiz
 
-Account Deletion 
+↓
+AI-assisted software project
 
-Status
+↓
+next skill
+```
 
-Findings
+Another:
 
-Privacy 
+```text
+"how to make YouTube videos with AI"
 
-Status
+↓
+AI YouTube page
 
-Findings
+↓
+AI YouTube roadmap
 
-Security 
+↓
+video production stage
 
-Status
+↓
+quiz
 
-Findings
+↓
+YouTube project
+```
 
-Financial Integrity 
+---
 
-Status
+# 35. EXISTING JOURNEY MODEL
 
-Findings
+Use the existing:
 
-Store Readiness 
+```text
+entry
+→ roadmap
+→ project
+→ career
+→ nextSkill
+```
 
-Apple
+Do not replace it.
 
-Google Play
+Add the appropriate AI journeys.
 
-Infrastructure 
+---
 
-Status
+# 36. INTERNAL LINKING
 
-Findings
+Every AI article/guide should link logically to:
 
-Disaster Recovery 
+* AI category
+* relevant AI roadmap
+* relevant project
+* related AI guide
+* next skill
+* existing Build/Design/Analyze/Grow category where relevant
 
-Status
+For example:
 
-Findings
+AI-assisted coding article:
 
-Known Issues 
+AI Software Development
+→ Build
+→ Web Development
+→ AI Agents
 
-Severity
+AI design article:
 
-Owner
+AI Design
+→ Design
+→ UI/UX
+→ AI Creative Work
 
-Status
+AI research article:
 
-Release Blockers 
+AI Research
+→ Analyze
+→ Data/Research skills
 
-Explicit list.
+This creates the cross-category learning graph.
 
-Post-Release Improvements 
+---
 
-Non-blocking work.
+# 37. PROGRESS
 
-159. RELEASE SCORE 
+Use the existing progress system.
 
-Provide scores:
+Do not create localStorage-only AI progress.
 
-Architecture
+Do not create a second database.
 
-Security
+Do not build a separate AI progress context unless the existing application architecture requires a small AI-specific adapter.
 
-Financial Integrity
+The learner should see the same progress behavior used elsewhere in TechSkillHub.
 
-Reliability
+AI should inherit the existing progress model.
 
-Testing
+---
 
-Privacy
+# 38. STAGE COMPLETION
 
-User Autonomy
+Follow the current project/quiz/progress logic.
 
-Store Readiness
+Do NOT invent a new rule such as:
 
-Observability
+"AI project must be approved by an AI grader."
 
-Disaster Recovery
+There is no such requirement.
 
-Overall Readiness
+Use the existing project completion behavior.
 
-Do not manipulate scores to make them look good.
+Use the existing guided-path checkpoint system.
 
-160. FINAL RELEASE DECISION 
+Use the existing quiz result behavior.
 
-At the end provide exactly one:
+---
 
-RELEASE READY 
+# 39. QUESTIONS MUST BE ANSWERABLE BY THE EXISTING SYSTEM
 
-or:
+This is critical.
 
-RELEASE BLOCKED 
-
-or:
-
-RELEASE READY WITH ACCEPTED RISKS 
-
-If BLOCKED:
-
-list the exact blockers.
-
-If ACCEPTED RISKS:
-
-list:
-
-risk
-
-impact
-
-owner
-
-reason for acceptance
-
-planned resolution
-
-161. IMPORTANT — DO NOT IMPLEMENT NEW FEATURES JUST BECAUSE THEY ARE MISSING 
-
-This phase is an audit and stabilization phase.
-
-Do not start building:
-
-lending investment clubs insurance marketplace escrow AI ML fraud systems advanced recommendation models new payment providers 
-
-unless an audit finding specifically requires a minimal change for release readiness.
-
-The goal is:
-
-STABILIZE
-
-VERIFY
-
-SECURE
-
-DOCUMENT
-
-PREPARE
-
-SHIP
-
-162. FIX POLICY 
-
-When a problem is discovered:
-
-Reproduce it. Document it. Determine owning bounded context. Fix the smallest correct layer. Add a regression test. Re-run the relevant phase tests. Re-run the full suite. Re-run reconciliation if financially relevant. Update documentation. Continue. 
-
-Do not patch symptoms across multiple modules.
-
-163. FINANCIAL BUG FIX RULE 
-
-For any financial bug:
-
-Before fix:
-
-capture affected state.
-
-After fix:
-
-run:
-
-Wallet reconciliation
-
-Payment reconciliation
-
-Contribution reconciliation
-
-Payout reconciliation
-
-Confirm no financial record was silently corrupted.
-
-If test data was affected:
-
-rebuild/reset only test environments.
-
-Do not mutate production financial history merely to make reconciliation green.
-
-164. EVENT BUG FIX RULE 
-
-For any event bug:
-
-test:
-
-original event
-
-duplicate event
-
-replayed event
-
-old event version
-
-failed subscriber
-
-worker restart
-
-The event fix must preserve idempotency.
-
-165. ACCOUNT DELETION BUG FIX RULE 
-
-For account deletion:
-
-never solve the problem by:
-
-blind database cascade
-
-deleting financial history
-
-deleting audit history
-
-deleting KYC data that must be retained
-
-destroying outstanding obligations
-
-Deleting rows is not the same thing as fulfilling a deletion request correctly.
-
-Design data lifecycle deliberately.
-
-166. STORE SUBMISSION DISCLAIMER 
-
-Do not claim:
-
-"Apple approved"
-
-or:
-
-"Google approved"
-
-until actual review occurs.
-
-This audit only determines:
-
-likely readiness
-
-policy gaps
-
-known risks
-
-required submission artifacts
-
-Final approval belongs to the stores.
-
-167. LEGAL DISCLAIMER 
-
-Do not claim:
-
-"fully legally compliant"
-
-based solely on code.
-
-Flag:
-
-legal review required
-
-for:
-
-financial licensing
-
-cooperative structures
-
-KYC/AML
-
-data protection
-
-biometric retention
-
-consumer protection
-
-financial record retention
-
-regional operation
-
-168. START NOW 
-
-Begin immediately with:
-
-git status git log --oneline -20 python -m alembic current docker compose ps python -m pytest app -q ruff check . ruff format --check . 
-
-Then inspect the full repository.
-
-Do not start changing code yet.
-
-First produce:
-
-RELEASE AUDIT PLAN 
-
-including:
-
-system inventory phase inventory test inventory autonomy inventory deletion inventory privacy inventory store-readiness inventory security inventory financial-integrity inventory infrastructure inventory known unknowns 
-
-Then begin the audit.
-
-Fix issues incrementally.
-
-After each fix:
-
-run the relevant regression tests.
-
-At the end:
-
-run the complete release suite again.
-
-FINAL PRINCIPLE 
-
-The objective of this phase is not to make Ajo look finished.
-
-The objective is to make Ajo trustworthy enough to release.
-
-Ajo handles people's:
-
-identity
-
-money
-
-financial commitments
-
-reputation
-
-community relationships
-
-risk assessments
-
-and personal data.
+Every question must be auto-checkable.
 
 Therefore:
 
-Ajo must respect user autonomy.
+NO:
 
-Ajo must explain important restrictions.
+* written explanations required for scoring
+* project text answers used as quiz answers
+* subjective essays
+* free-text grading
 
-Ajo must preserve financial truth.
+YES:
 
-Ajo must not trap users inside circles without a legitimate, understandable reason.
+* multiple choice
+* single correct answer
+* deterministic `correctIndex`
 
-Ajo must not silently retain unnecessary personal data.
+Projects remain projects.
 
-Ajo must not make account deletion impossible.
+Quizzes remain machine-checkable quizzes.
 
-Ajo must not expose sensitive information.
+---
 
-Ajo must not make unsupported risk or fraud accusations.
+# 40. COPY FOR PAID GUIDED CTA
 
-Ajo must not recommend unsafe financial commitments merely because they increase engagement.
+Use:
 
-Ajo must provide a clear path when automation fails.
+### Go beyond the basics.
 
-Ajo must make every financial movement traceable.
+The free resources help you explore what AI can do.
 
-Ajo must preserve auditability.
+The guided path helps you build the skill step by step.
 
-Ajo must fail safely.
+Work through structured lessons, answer practical questions, complete projects, and track your progress as you build real AI skills.
 
-Ajo must be recoverable.
+CTA:
 
-Ajo must be testable.
+**Start the Guided AI Path**
 
-Ajo must be explainable.
+Use the repository's existing payment/pro access mechanism.
 
-And before the product moves into further feature development, we need to know — with evidence, not assumptions — whether the entire Phase 1 → Phase 7 system is actually ready for real users.
+---
 
-Do not proceed to the next product-development phase until this release-readiness audit produces a clear:
+# 41. PROJECT SELLING POINT
 
-RELEASE READY
+AI category pages should visibly emphasize:
 
-or:
+## Learn by building.
 
-RELEASE BLOCKED
+Do not merely say learners will "understand AI."
 
-decision.
+Tell them they will build practical things.
 
+Examples:
 
+* research brief
+* content workflow
+* YouTube video
+* AI-assisted application
+* automation
+* AI agent workflow
+* AI product concept
 
+This should be one of the major conversion points for the paid guided path.
+
+---
+
+# 42. BEGINNER-FRIENDLINESS
+
+Every lesson should explain:
+
+* what the concept means
+* why it matters
+* what problem it solves
+* how it works
+* example
+* mistake to avoid
+* practice task
+* resource
+* quiz
+* project relationship
+
+Do not assume:
+
+* programming knowledge
+* AI terminology
+* prompting experience
+* technical background
+
+Technical tracks can increase difficulty progressively.
+
+---
+
+# 43. DO NOT OVER-DEPEND ON CHATGPT
+
+Do not make the curriculum:
+
+ChatGPT
+→ ChatGPT
+→ ChatGPT
+→ ChatGPT
+
+Instead:
+
+AI assistant
+→ search
+→ research
+→ documents
+→ image
+→ video
+→ coding
+→ automation
+→ agents
+→ APIs
+→ databases
+→ human judgment
+
+ChatGPT can appear where appropriate.
+
+It must not become the definition of AI.
+
+---
+
+# 44. MODEL-SELECTION TEACHING
+
+Teach learners to ask:
+
+1. What task am I doing?
+2. What kind of input do I have?
+3. How current does the information need to be?
+4. How much context is involved?
+5. Do I need reasoning?
+6. Do I need search?
+7. Do I need images/video/audio?
+8. Do I need code?
+9. Do I need automation?
+10. Do I need a database?
+11. Does this require a human decision?
+
+Then choose the tool.
+
+---
+
+# 45. HIGH-STAKES TEACHING
+
+Teach that AI should not be treated as the sole authority for:
+
+* medical decisions
+* legal decisions
+* financial decisions
+* safety-critical decisions
+* important employment decisions
+
+For such topics, teach:
+
+AI assistance
++
+authoritative information
++
+qualified human judgment
+
+---
+
+# 46. RESPONSIBLE AI
+
+Include:
+
+* privacy
+* personal data
+* sensitive information
+* confidential work
+* copyright
+* attribution
+* misinformation
+* hallucinations
+* human review
+
+OpenAI's current AI Fundamentals curriculum explicitly includes responsible and safe AI use, so this should remain a core foundation rather than an afterthought.
+
+---
+
+# 47. TOOL FRESHNESS
+
+AI tools change fast.
+
+Therefore:
+
+Do not make durable curriculum depend on:
+
+* a particular button location
+* a temporary feature name
+* a short-lived model name
+* pricing
+* temporary UI behavior
+
+Teach principles first.
+
+Tool-specific lessons should be treated as current references.
+
+---
+
+# 48. RESOURCE VERIFICATION
+
+Because your OpenCode environment cannot browse the internet, do not ask OpenCode to discover unknown URLs.
+
+Use the URLs supplied in this prompt and the URLs already present in the repository.
+
+However, before writing them to the final data structure:
+
+* inspect the URL string
+* avoid duplicates
+* ensure it is a normal HTTPS URL
+* keep the exact URL
+* mark it `free: true` only where free access is confirmed by this specification/source
+* do not fabricate video IDs
+
+For any resource whose exact live URL is not confidently known, do NOT invent one.
+
+Instead, locate it from an existing repository resource if available.
+
+If no verified URL exists, skip it and report it.
+
+---
+
+# 49. YOUTUBE
+
+You may add verified YouTube videos if:
+
+* exact URL is known
+* channel is identifiable
+* video is instructional
+* video is relevant
+* content remains useful
+* video is free
+* no paid course is required to understand it
+
+Prefer official channels.
+
+Potential source channels:
+
+* OpenAI
+* Anthropic
+* GitHub
+* Microsoft
+* Google
+* official tool providers
+
+Do not manufacture YouTube URLs.
+
+Do not guess YouTube IDs.
+
+If you cannot verify the exact URL from repository data or this prompt, do not add the video.
+
+---
+
+# 50. RESOURCE TYPES
+
+Use existing ResourceType values.
+
+For example:
+
+```text
+docs
+video
+practice
+book
+tool
+community
+```
+
+Do not create a new resource type unless the current repository requires it.
+
+---
+
+# 51. RESOURCE DESCRIPTIONS
+
+Every resource description should explain:
+
+* what it teaches
+* why the learner should use it
+* which stage it supports
+
+Example:
+
+Bad:
+
+"Learn AI here."
+
+Good:
+
+"Official beginner course covering AI fundamentals, LLM basics, prompting, context, output review, and responsible AI use. Use it alongside Stage 1 before taking the foundation quiz."
+
+---
+
+# 52. PROJECT DESCRIPTIONS
+
+Every project description should contain:
+
+* what the learner is building
+* why it matters
+* what skill it proves
+
+Example:
+
+### AI Task Triage
+
+You will analyze ten real-world tasks and decide whether AI, search, code, automation, traditional software, or human judgment is the right tool. The project teaches you how to choose tools based on the problem rather than defaulting to a chatbot.
+
+---
+
+# 53. ACCEPTANCE TESTING
+
+After implementation, test:
+
+### Navigation
+
+* AI appears beside existing categories
+* Build still works
+* Grow still works
+* Design still works
+* Analyze still works
+
+### AI page
+
+* AI category page loads
+* tracks render
+* resources render
+* projects render
+
+### Guided path
+
+* gated content follows existing premium/pro behavior
+* guided AI path works
+* lessons render
+* resources open
+* quizzes render
+* quiz options are selectable
+* correct answer scoring works
+* explanations appear
+* project links work
+* checkpoints work
+* progress works
+
+### SEO
+
+* AI routes have metadata
+* search intents compile
+* journey graph compiles
+* no duplicated intent ownership
+* internal links resolve
+
+### Build
+
+Run:
+
+```bash
+npm run lint
+npm run type-check
+npm run build
+```
+
+or the actual equivalent commands found in the repository.
+
+Fix errors caused by this implementation.
+
+Do not randomly rewrite unrelated code.
+
+---
+
+# 54. FINAL REPORT
+
+After making changes, report:
+
+## Files changed
+
+List exact files.
+
+## AI category
+
+List:
+
+* category ID
+* tracks
+* roadmap IDs
+* stages
+
+## Projects
+
+List all projects added.
+
+## Resources
+
+List:
+
+* title
+* provider
+* URL
+* stage
+* type
+* free status
+
+## YouTube
+
+List every YouTube video actually added.
+
+Do NOT claim videos were added if exact URLs could not be verified.
+
+## Quizzes
+
+Give:
+
+* number of AI quiz questions
+* number of stages with quizzes
+* number of projects
+
+## SEO
+
+Give:
+
+* number of AI search intents added
+* clusters
+* target pages
+* journey additions
+
+## Paid access
+
+Explain how the existing paid/pro architecture now gates guided AI learning.
+
+## Verification
+
+Report:
+
+* lint
+* type-check
+* build
+* tests if available
+
+## Problems
+
+Explicitly state anything you could not implement because the existing repository architecture does not support it.
+
+---
+
+# 55. FINAL ABSOLUTE RULE
+
+Do not hallucinate.
+
+If something is already implemented:
+
+USE IT.
+
+If something is not implemented:
+
+INSPECT THE REPOSITORY.
+
+If the repository supports it:
+
+EXTEND IT.
+
+If the repository does not support it:
+
+MAKE THE SMALLEST COMPATIBLE CHANGE.
+
+If you cannot safely implement something:
+
+DO NOT PRETEND.
+
+Report it.
+
+The goal is not to build the most elaborate AI system.
+
+The goal is to build the **best AI learning category that fits TechSkillHub's existing architecture**.
+
+The final learner experience should be:
+
+```text
+Discover AI
+↓
+Understand AI
+↓
+Learn AI
+↓
+Practice AI
+↓
+Answer practical MCQs
+↓
+Build projects
+↓
+Track progress
+↓
+Unlock the next skill
+```
+
+And the final platform structure should be:
+
+```text
+Build
+Grow
+Design
+Analyze
+AI
+```
+
+AI is a new category.
+
+It does not replace the existing platform.
+
+It strengthens it.
